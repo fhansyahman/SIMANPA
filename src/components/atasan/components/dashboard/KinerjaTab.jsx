@@ -7,7 +7,6 @@ import { GrafikWilayahKinerja } from "./GrafikWilayahKinerja";
 import { GrafikPerorangan } from "./GrafikPerorangan";
 import { TabelWilayahKinerja } from "./TabelWilayahKinerja";
 import { TabelPegawaiKinerja } from "./TabelPegawaiKinerja";
-import { AnalisisKinerja } from "./AnalisisKinerja";
 import { ExportButtonGroup } from "./ExportButton";
 
 export function KinerjaTab(props) {
@@ -114,12 +113,7 @@ export function KinerjaTab(props) {
         />
       )}
       {/* Analisis Performa */}
-      {chartData && (
-        <AnalisisKinerja
-          statistik={statistikBulanan}
-          chartData={chartData}
-        />
-      )}
+
       {/* Tabel Detail Pegawai - SELALU DITAMPILKAN di bawah grafik */}
       {chartData?.labels && chartData.labels.length > 0 && (
         <div className="mt-8">

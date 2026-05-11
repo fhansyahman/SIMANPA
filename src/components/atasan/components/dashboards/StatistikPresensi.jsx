@@ -19,13 +19,13 @@ export function StatistikPresensi({ statistik }) {
   };
 
   return (
-    <div className="mb-8 grid grid-cols-1 md:grid-cols-5 gap-4 text-black">
+    <div className="mb-8 grid grid-cols-1 md:grid-cols-5 gap-4">
       {stats.map((stat, index) => {
         const Icon = stat.icon;
         const colors = colorClasses[stat.color];
         
         return (
-          <div key={index} className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div key={index} className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm text-black">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-500">{stat.label}</p>

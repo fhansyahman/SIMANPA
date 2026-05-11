@@ -90,7 +90,7 @@ export function GrafikWilayahKinerja({
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Grafik Kinerja per Wilayah vs Target</h2>
               <p className="text-sm text-gray-600">
-                Perbandingan total kinerja KR dan KN dengan target per wilayah
+                Perbandingan total kinerja (KR+KN) dengan target per wilayah
               </p>
             </div>
           </div>
@@ -108,22 +108,15 @@ export function GrafikWilayahKinerja({
           )}
         </div>
         
+        {/* PERUBAHAN: Legend hanya untuk Total Panjang dan Target */}
         <div className="flex flex-wrap gap-4 mt-3">
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 rounded bg-green-600"></div>
-            <span className="text-sm text-gray-600">KR Dikerjakan</span>
+            <span className="text-sm text-gray-600">Total Panjang (KR+KN)</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 rounded bg-red-600"></div>
-            <span className="text-sm text-gray-600">Target KR</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-green-300"></div>
-            <span className="text-sm text-gray-600">KN Dikerjakan</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-red-300"></div>
-            <span className="text-sm text-gray-600">Target KN</span>
+            <span className="text-sm text-gray-600">Target Bulanan</span>
           </div>
         </div>
       </div>

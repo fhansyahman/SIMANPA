@@ -45,16 +45,7 @@ export function BelumLaporList({
         </div>
         
         {/* Info yang sudah lapor */}
-        {sudahLaporData && sudahLaporData.length > 0 && (
-          <div className="mt-2 flex justify-between items-center">
-            <div className="text-xs text-emerald-600 bg-emerald-50 p-2 rounded-lg flex-1 mr-2">
-              ✅ {sudahLaporData.length} pegawai sudah lapor kinerja
-            </div>
-            <div className="text-xs bg-blue-50 p-2 rounded-lg">
-              Total: {totalPegawai} pegawai
-            </div>
-          </div>
-        )}
+        
       </div>
 
       <div className="p-4">

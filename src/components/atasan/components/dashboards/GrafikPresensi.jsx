@@ -89,7 +89,7 @@ export function GrafikPresensi({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden mb-8">
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden mb-8 ">
       <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">

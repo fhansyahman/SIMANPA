@@ -51,7 +51,7 @@ export function StatistikKinerja({ statistik, chartData, selectedMonth, selected
   };
 
   return (
-    <div className="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 ">
+    <div className="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-black">
       {stats.map((stat, index) => {
         const Icon = stat.icon;
         const colors = colorClasses[stat.color];

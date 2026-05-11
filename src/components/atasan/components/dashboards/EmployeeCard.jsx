@@ -34,7 +34,7 @@ export function EmployeeCard({ employee, statusType, onViewDetail, showKinerja =
 
   return (
     <div className={`rounded-lg border p-4 hover:shadow-md transition-shadow ${getStatusColor(statusType)}`}>
-      <div className="flex items-center justify-between ">
+      <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3 flex-1">
           <div className={`flex h-12 w-12 items-center justify-center rounded-full ${
             statusType === 'belum-absen' ? 'bg-yellow-100 text-yellow-600' : 

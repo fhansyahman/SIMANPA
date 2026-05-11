@@ -1,3 +1,4 @@
+// hooks/penugasan/usePenugasan.js
 import { useState, useCallback } from 'react';
 import { penugasanAPI } from '@/lib/api';
 import Swal from "sweetalert2";
@@ -21,6 +22,27 @@ export const usePenugasan = () => {
       setLoading(false);
     }
   }, [jenisFilter]);
+
+  // Tambahkan fungsi baru untuk mengambil detail penugasan
+  const getPenugasanDetail = useCallback(async (id) => {
+    try {
+      setLoading(true);
+      const response = await penugasanAPI.getById(id);
+      console.log('Detail penugasan:', response.data.data);
+      return response.data.data;
+    } catch (error) {
+      console.error('Error loading penugasan detail:', error);
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Memuat Data",
+        text: error.response?.data?.message || 'Gagal memuat detail penugasan',
+        confirmButtonColor: "#EF4444"
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const handleEdit = useCallback(async (id, wilayahList, usersList) => {
     try {
@@ -204,6 +226,7 @@ export const usePenugasan = () => {
     jenisFilter,
     setJenisFilter,
     loadPenugasanData,
+    getPenugasanDetail,
     handleEdit,
     handleDelete,
     handleSoftDelete,

@@ -37,7 +37,7 @@ export function StatistikKinerja({ statistik, chartData, selectedMonth, selected
     {
       label: 'Periode',
       value: chartData?.bulan || (selectedMonth && selectedYear ? `${getNamaBulan(selectedMonth)} ${selectedYear}` : 'Pilih Periode'),
-      subtext: `Target: ${formatNumber(statistik.target_kr_bulanan || 0)}m KR + ${formatNumber(statistik.target_kn_bulanan || 0)}m KN`,
+      subtext: `Target: ${formatNumber(statistik.target_bulanan || 0)}m (Total KR+KN)`,
       icon: CalendarDays,
       color: 'amber'
     }

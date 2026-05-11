@@ -144,124 +144,73 @@ export function GrafikPerorangan({
     }
   };
 
+  // PERUBAHAN: Bar chart hanya menampilkan total panjang vs target
   const processBarChartData = () => {
-    const { labels, totalKR, totalKN, targetKR, targetKN } = chartData;
+    const { labels, totalPanjang, target } = chartData;
     
     const indices = getSortedIndices();
     const sortedLabels = indices.map(i => labels[i]);
-    const sortedKR = indices.map(i => totalKR[i]);
-    const sortedKN = indices.map(i => totalKN[i]);
-    const sortedTargetKR = indices.map(i => targetKR[i]);
-    const sortedTargetKN = indices.map(i => targetKN[i]);
+    const sortedTotalPanjang = indices.map(i => totalPanjang[i]);
+    const sortedTarget = indices.map(i => target[i]);
 
-    const datasets = [];
-
-    if (filterType === 'all' || filterType === 'kr') {
-      datasets.push({
-        type: 'bar',
-        label: 'Total KR',
-        data: sortedKR,
-        backgroundColor: 'rgba(34, 197, 94, 0.8)',
-        borderColor: 'rgb(34, 197, 94)',
-        borderWidth: 2,
-        borderRadius: 6,
-        order: 1,
-      });
-    }
-
-    if (filterType === 'all' || filterType === 'kn') {
-      datasets.push({
-        type: 'bar',
-        label: 'Total KN',
-        data: sortedKN,
-        backgroundColor: 'rgba(168, 85, 247, 0.8)',
-        borderColor: 'rgb(168, 85, 247)',
-        borderWidth: 2,
-        borderRadius: 6,
-        order: 1,
-      });
-    }
-
-    if (filterType === 'all') {
-      datasets.push({
-        type: 'line',
-        label: 'Target KR',
-        data: sortedTargetKR,
-        borderColor: 'rgb(59, 130, 246)',
-        borderWidth: 3,
-        borderDash: [8, 4],
-        pointRadius: 6,
-        pointBackgroundColor: 'rgb(59, 130, 246)',
-        pointBorderColor: 'white',
-        pointBorderWidth: 2,
-        order: 0,
-        tension: 0.3,
-        fill: false,
-      });
-
-      datasets.push({
-        type: 'line',
-        label: 'Target KN',
-        data: sortedTargetKN,
-        borderColor: 'rgb(236, 72, 153)',
-        borderWidth: 3,
-        borderDash: [8, 4],
-        pointRadius: 6,
-        pointBackgroundColor: 'rgb(236, 72, 153)',
-        pointBorderColor: 'white',
-        pointBorderWidth: 2,
-        order: 0,
-        tension: 0.3,
-        fill: false,
-      });
-    }
-
-    return { labels: sortedLabels, datasets };
+    return {
+      labels: sortedLabels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Total Panjang (KR+KN)',
+          data: sortedTotalPanjang,
+          backgroundColor: 'rgba(34, 197, 94, 0.8)',
+          borderColor: 'rgb(34, 197, 94)',
+          borderWidth: 2,
+          borderRadius: 6,
+          order: 1,
+        },
+        {
+          type: 'line',
+          label: 'Target Bulanan',
+          data: sortedTarget,
+          borderColor: 'rgb(239, 68, 68)',
+          borderWidth: 3,
+          borderDash: [8, 4],
+          pointRadius: 6,
+          pointBackgroundColor: 'rgb(239, 68, 68)',
+          pointBorderColor: 'white',
+          pointBorderWidth: 2,
+          order: 0,
+          tension: 0.3,
+          fill: false,
+        }
+      ]
+    };
   };
 
+  // PERUBAHAN: Line chart hanya menampilkan pencapaian total
   const processLineChartData = () => {
-    const { labels, pencapaianKR, pencapaianKN } = chartData;
+    const { labels, pencapaian } = chartData;
     
     const indices = getSortedIndices();
     const sortedLabels = indices.map(i => labels[i]);
-    const sortedPencapaianKR = indices.map(i => pencapaianKR[i]);
-    const sortedPencapaianKN = indices.map(i => pencapaianKN[i]);
+    const sortedPencapaian = indices.map(i => pencapaian[i]);
 
-    const datasets = [];
-
-    if (filterType === 'all' || filterType === 'kr') {
-      datasets.push({
-        label: 'Pencapaian KR (%)',
-        data: sortedPencapaianKR,
-        borderColor: 'rgb(34, 197, 94)',
-        backgroundColor: 'rgba(34, 197, 94, 0.1)',
-        borderWidth: 3,
-        tension: 0.4,
-        fill: true,
-        pointRadius: 6,
-        pointBackgroundColor: 'rgb(34, 197, 94)',
-        pointBorderColor: 'white',
-        pointBorderWidth: 2,
-      });
-    }
-
-    if (filterType === 'all' || filterType === 'kn') {
-      datasets.push({
-        label: 'Pencapaian KN (%)',
-        data: sortedPencapaianKN,
-        borderColor: 'rgb(168, 85, 247)',
-        backgroundColor: 'rgba(168, 85, 247, 0.1)',
-        borderWidth: 3,
-        tension: 0.4,
-        fill: true,
-        pointRadius: 6,
-        pointBackgroundColor: 'rgb(168, 85, 247)',
-        pointBorderColor: 'white',
-        pointBorderWidth: 2,
-      });
-    }
-
-    return { labels: sortedLabels, datasets };
+    return {
+      labels: sortedLabels,
+      datasets: [
+        {
+          label: 'Pencapaian Total (%)',
+          data: sortedPencapaian,
+          borderColor: 'rgb(34, 197, 94)',
+          backgroundColor: 'rgba(34, 197, 94, 0.1)',
+          borderWidth: 3,
+          tension: 0.4,
+          fill: true,
+          pointRadius: 6,
+          pointBackgroundColor: 'rgb(34, 197, 94)',
+          pointBorderColor: 'white',
+          pointBorderWidth: 2,
+        }
+      ]
+    };
   };
 
   const processPieChartData = () => {
@@ -296,20 +245,20 @@ export function GrafikPerorangan({
   };
 
   const getSortedIndices = () => {
-    const { labels, totalKR, totalKN, pencapaianKR, pencapaianKN } = chartData;
+    const { labels, totalPanjang, pencapaian } = chartData;
     const indices = Array.from({ length: labels.length }, (_, i) => i);
     
     indices.sort((a, b) => {
       if (activeChart === 'pie') return 0;
       
       const getValueA = () => {
-        if (activeChart === 'bar') return totalKR[a] + totalKN[a];
-        return pencapaianKR[a] + pencapaianKN[a];
+        if (activeChart === 'bar') return totalPanjang[a];
+        return pencapaian[a];
       };
       
       const getValueB = () => {
-        if (activeChart === 'bar') return totalKR[b] + totalKN[b];
-        return pencapaianKR[b] + pencapaianKN[b];
+        if (activeChart === 'bar') return totalPanjang[b];
+        return pencapaian[b];
       };
       
       return sortOrder === 'desc' 
@@ -331,8 +280,8 @@ export function GrafikPerorangan({
               {activeChart === 'pie' && 'Grafik Pie: Distribusi Status Pencapaian'}
             </h2>
             <p className="text-sm text-gray-600">
-              {activeChart === 'bar' && 'Perbandingan total kinerja KR dan KN dengan target bulanan per pegawai'}
-              {activeChart === 'line' && 'Trend persentase pencapaian target KR dan KN per pegawai'}
+              {activeChart === 'bar' && 'Perbandingan total kinerja (KR+KN) dengan target bulanan per pegawai'}
+              {activeChart === 'line' && 'Trend persentase pencapaian target total per pegawai'}
               {activeChart === 'pie' && 'Distribusi status pencapaian target seluruh pegawai'}
             </p>
           </div>
@@ -382,8 +331,6 @@ export function GrafikPerorangan({
                     disabled={loading}
                   >
                     <option value="all">Semua Data</option>
-                    <option value="kr">Hanya KR</option>
-                    <option value="kn">Hanya KN</option>
                   </select>
                 </div>
                 

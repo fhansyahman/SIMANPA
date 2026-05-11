@@ -54,10 +54,6 @@ export function DetailModal({ employee, selectedDate, onClose }) {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-gray-50 rounded-lg p-3">
-                <p className="text-sm text-gray-500">NIP</p>
-                <p className="font-medium text-gray-900">{employee.nip || '-'}</p>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-3">
                 <p className="text-sm text-gray-500">Wilayah</p>
                 <div className="flex items-center gap-1">
                   <MapPin size={14} className="text-gray-500" />

@@ -20,7 +20,7 @@ export function TabelWilayahPresensi({ wilayahStatistik, statistik }) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm mb-8 text-black">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm mb-8">
       <div className="p-6 border-b border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900">Statistik Detail per Wilayah</h3>
         <p className="text-sm text-gray-600">Analisis presensi berdasarkan wilayah kerja</p>
@@ -103,7 +103,7 @@ export function TabelWilayahPresensi({ wilayahStatistik, statistik }) {
               })}
             
             {/* Total Row */}
-            <tr className="bg-gray-50 font-bold">
+            <tr className="bg-gray-50 font-bold text-black">
               <td className="py-3 px-4">TOTAL</td>
               <td className="py-3 px-4 text-emerald-600">{statistik.totalHadir}</td>
               <td className="py-3 px-4 text-amber-600">{statistik.totalTerlambat}</td>

@@ -49,7 +49,7 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
           Statistik Kinerja per Wilayah
         </h3>
         <p className="text-sm text-gray-600 mt-1">
-          Perbandingan realisasi vs target per wilayah (Merah = Target, Hijau = Realisasi)
+          Perbandingan realisasi total (KR+KN) vs target per wilayah (Merah = Target, Hijau = Realisasi)
         </p>
       </div>
 
@@ -60,10 +60,8 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
               <th className="py-3 px-4 text-left text-xs font-semibold text-gray-700">Wilayah</th>
               <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700">Total Pegawai</th>
               <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700">Sudah Lapor</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700" colSpan="2">KR (m)</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700" colSpan="2">KN (m)</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700">Pencapaian KR</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700">Pencapaian KN</th>
+              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700" colSpan="2">Total Panjang (KR+KN)</th>
+              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700">Pencapaian</th>
               <th className="py-3 px-4 text-center text-xs font-semibold text-gray-700">Status</th>
             </tr>
             <tr className="bg-gray-50 text-xs text-gray-500">
@@ -72,19 +70,16 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
               <th></th>
               <th className="py-1 px-4 text-right text-green-600 font-medium">Realisasi</th>
               <th className="py-1 px-4 text-right text-red-600 font-medium">Target</th>
-              <th className="py-1 px-4 text-right text-green-600 font-medium">Realisasi</th>
-              <th className="py-1 px-4 text-right text-red-600 font-medium">Target</th>
-              <th></th>
               <th></th>
               <th></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {statistikWilayah.map((wilayah, idx) => {
-              const selisihKR = wilayah.totalKR - wilayah.targetKR;
-              const selisihKN = wilayah.totalKN - wilayah.targetKN;
-              const persenKR = wilayah.rataPencapaianKR || 0;
-              const persenKN = wilayah.rataPencapaianKN || 0;
+              const totalPanjang = (wilayah.totalKR || 0) + (wilayah.totalKN || 0);
+              const target = wilayah.target || 0;
+              const selisih = totalPanjang - target;
+              const persenPencapaian = target > 0 ? (totalPanjang / target) * 100 : 0;
               
               return (
                 <tr key={idx} className="hover:bg-gray-50 transition-colors">
@@ -107,61 +102,31 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
                     </span>
                   </td>
 
-                  {/* KR Realisasi */}
+                  {/* Total Panjang Realisasi */}
                   <td className="py-3 px-4 text-right">
-                    <span className="font-semibold text-green-600">{formatNumber(wilayah.totalKR)}</span>
+                    <span className="font-semibold text-green-600">{formatNumber(totalPanjang)}</span>
                   </td>
 
-                  {/* KR Target */}
+                  {/* Target */}
                   <td className="py-3 px-4 text-right">
-                    <span className="font-semibold text-red-600">{formatNumber(wilayah.targetKR)}</span>
+                    <span className="font-semibold text-red-600">{formatNumber(target)}</span>
                     <div className="text-xs mt-1">
-                      <span className={selisihKR >= 0 ? 'text-green-600' : 'text-red-600'}>
-                        {selisihKR >= 0 ? '+' : ''}{formatNumber(selisihKR)}
+                      <span className={selisih >= 0 ? 'text-green-600' : 'text-red-600'}>
+                        {selisih >= 0 ? '+' : ''}{formatNumber(selisih)}
                       </span>
                     </div>
                   </td>
 
-                  {/* KN Realisasi */}
-                  <td className="py-3 px-4 text-right">
-                    <span className="font-semibold text-green-600">{formatNumber(wilayah.totalKN)}</span>
-                  </td>
-
-                  {/* KN Target */}
-                  <td className="py-3 px-4 text-right">
-                    <span className="font-semibold text-red-600">{formatNumber(wilayah.targetKN)}</span>
-                    <div className="text-xs mt-1">
-                      <span className={selisihKN >= 0 ? 'text-green-600' : 'text-red-600'}>
-                        {selisihKN >= 0 ? '+' : ''}{formatNumber(selisihKN)}
-                      </span>
-                    </div>
-                  </td>
-
-                  {/* Pencapaian KR */}
+                  {/* Pencapaian */}
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <span className={getStatusColor(persenKR)}>
-                        {persenKR.toFixed(1)}%
+                      <span className={getStatusColor(persenPencapaian)}>
+                        {persenPencapaian.toFixed(1)}%
                       </span>
                       <div className="w-16 bg-gray-200 rounded-full h-1.5">
                         <div 
-                          className={`h-1.5 rounded-full ${getProgressBarColor(persenKR)}`}
-                          style={{ width: `${Math.min(persenKR, 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  </td>
-
-                  {/* Pencapaian KN */}
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <span className={getStatusColor(persenKN)}>
-                        {persenKN.toFixed(1)}%
-                      </span>
-                      <div className="w-16 bg-gray-200 rounded-full h-1.5">
-                        <div 
-                          className={`h-1.5 rounded-full ${getProgressBarColor(persenKN)}`}
-                          style={{ width: `${Math.min(persenKN, 100)}%` }}
+                          className={`h-1.5 rounded-full ${getProgressBarColor(persenPencapaian)}`}
+                          style={{ width: `${Math.min(persenPencapaian, 100)}%` }}
                         />
                       </div>
                     </div>
@@ -170,12 +135,12 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
                   {/* Status */}
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
-                      {getStatusIcon((persenKR + persenKN) / 2)}
+                      {getStatusIcon(persenPencapaian)}
                       <span className={`text-xs font-medium ${
-                        (persenKR + persenKN) / 2 >= 80 ? 'text-green-600' :
-                        (persenKR + persenKN) / 2 >= 60 ? 'text-yellow-600' : 'text-red-600'
+                        persenPencapaian >= 80 ? 'text-green-600' :
+                        persenPencapaian >= 60 ? 'text-yellow-600' : 'text-red-600'
                       }`}>
-                        {getStatusLabel((persenKR + persenKN) / 2)}
+                        {getStatusLabel(persenPencapaian)}
                       </span>
                     </div>
                   </td>
@@ -189,23 +154,18 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
             <tr>
               <td className="py-3 px-4 font-bold" colSpan="3">TOTAL KESELURUHAN</td>
               <td className="py-3 px-4 text-right font-bold text-green-600">
-                {formatNumber(statistikWilayah.reduce((acc, w) => acc + w.totalKR, 0))}
+                {formatNumber(statistikWilayah.reduce((acc, w) => acc + (w.totalKR || 0) + (w.totalKN || 0), 0))}
               </td>
               <td className="py-3 px-4 text-right font-bold text-red-600">
-                {formatNumber(statistikWilayah.reduce((acc, w) => acc + w.targetKR, 0))}
+                {formatNumber(statistikWilayah.reduce((acc, w) => acc + (w.target || 0), 0))}
               </td>
-              <td className="py-3 px-4 text-right font-bold text-green-600">
-                {formatNumber(statistikWilayah.reduce((acc, w) => acc + w.totalKN, 0))}
-              </td>
-              <td className="py-3 px-4 text-right font-bold text-red-600">
-                {formatNumber(statistikWilayah.reduce((acc, w) => acc + w.targetKN, 0))}
-              </td>
-              <td className="py-3 px-4 text-right" colSpan="3">
+              <td className="py-3 px-4 text-right" colSpan="2">
                 <span className="font-bold text-blue-600">
-                  {(
-                    (statistikWilayah.reduce((acc, w) => acc + w.totalKR + w.totalKN, 0) / 
-                     statistikWilayah.reduce((acc, w) => acc + w.targetKR + w.targetKN, 0)) * 100
-                  ).toFixed(1)}%
+                  {(() => {
+                    const totalPanjang = statistikWilayah.reduce((acc, w) => acc + (w.totalKR || 0) + (w.totalKN || 0), 0);
+                    const totalTarget = statistikWilayah.reduce((acc, w) => acc + (w.target || 0), 0);
+                    return totalTarget > 0 ? ((totalPanjang / totalTarget) * 100).toFixed(1) : 0;
+                  })()}%
                 </span>
               </td>
             </tr>
@@ -217,7 +177,7 @@ export function TabelWilayahKinerja({ statistikWilayah }) {
       <div className="p-4 bg-gray-50 border-t border-gray-200 flex flex-wrap gap-4 text-xs">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-green-500"></div>
-          <span className="text-gray-600">Realisasi (Dikerjakan)</span>
+          <span className="text-gray-600">Realisasi Total (KR+KN)</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-red-500"></div>
