@@ -29,13 +29,12 @@ export function useKinerjaData() {
       total_tidak_tercapai: 0,
       rata_kr: 0,
       rata_kn: 0,
-      rata_pencapaian_kr: 0,
-      rata_pencapaian_kn: 0,
+      rata_panjang: 0,
+      rata_pencapaian: 0,
       persen_sudah_lapor: 0,
       persen_tercapai_target: 0,
       hari_kerja: 0,
-      target_kr_bulanan: 0,
-      target_kn_bulanan: 0
+      target_bulanan: 0
     },
     statistikWilayah: []
   });
@@ -117,12 +116,11 @@ export function useKinerjaData() {
             total_tidak_tercapai: apiStatistik.status_counts?.tidak_tercapai || 0,
             rata_kr: apiStatistik.rata_kr || 0,
             rata_kn: apiStatistik.rata_kn || 0,
-            rata_pencapaian_kr: apiStatistik.rata_pencapaian_kr || 0,
-            rata_pencapaian_kn: apiStatistik.rata_pencapaian_kn || 0,
+            rata_panjang: apiStatistik.rata_panjang || 0,
+            rata_pencapaian: apiStatistik.rata_pencapaian || 0,
             persen_sudah_lapor: apiStatistik.persen_sudah_lapor || 0,
             hari_kerja: periode.total_hari_kerja || 0,
-            target_kr_bulanan: 0,
-            target_kn_bulanan: 0
+            target_bulanan: periode.target_bulanan || 0
           }
         }));
         
@@ -131,17 +129,17 @@ export function useKinerjaData() {
             ...prev,
             chartData: {
               labels: apiCharts.labels,
-              pencapaianKR: apiCharts.datasets?.[0]?.data || [],
-              pencapaianKN: apiCharts.datasets?.[1]?.data || [],
+              pencapaian: apiCharts.datasets?.[0]?.data || [],
               pegawaiData: pegawaiKinerja.reduce((acc, p) => {
                 acc[p.nama] = {
                   total_kr: p.total_kr,
                   total_kn: p.total_kn,
-                  pencapaian_kr: p.pencapaian_kr,
-                  pencapaian_kn: p.pencapaian_kn,
+                  total_panjang: p.total_panjang,
+                  pencapaian: p.pencapaian,
                   status: p.status,
                   total_hari_lapor: p.total_hari_lapor,
-                  persen_kehadiran: p.persen_kehadiran
+                  persen_kehadiran: p.persen_kehadiran,
+                  target_bulanan: p.target_bulanan
                 };
                 return acc;
               }, {})
@@ -162,40 +160,6 @@ export function useKinerjaData() {
       });
       return { allKinerja: [], pegawaiKinerja: [], apiStatistik: {} };
     }
-  }, []);
-
-  const getTargetBulanan = useCallback((hariKerjaData, bulan, tahun) => {
-    if (!hariKerjaData || hariKerjaData.length === 0) {
-      const daysInMonth = new Date(tahun, bulan, 0).getDate();
-      let hariKerjaDefault = 0;
-      
-      for (let day = 1; day <= daysInMonth; day++) {
-        const date = new Date(tahun, bulan - 1, day);
-        const dayOfWeek = date.getDay();
-        if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-          hariKerjaDefault++;
-        }
-      }
-      
-      return {
-        hari_kerja: hariKerjaDefault,
-        target_kr: hariKerjaDefault * TARGET_KR_HARIAN,
-        target_kn: hariKerjaDefault * TARGET_KN_HARIAN
-      };
-    }
-    
-    const hariKerjaBulanIni = hariKerjaData.filter(hari => {
-      const date = new Date(hari.tanggal);
-      return date.getMonth() + 1 === bulan && date.getFullYear() === tahun;
-    });
-    
-    const jumlahHariKerja = hariKerjaBulanIni.length;
-    
-    return {
-      hari_kerja: jumlahHariKerja,
-      target_kr: jumlahHariKerja * TARGET_KR_HARIAN,
-      target_kn: jumlahHariKerja * TARGET_KN_HARIAN
-    };
   }, []);
 
   const processKinerjaChartData = useCallback(async () => {
@@ -232,7 +196,28 @@ export function useKinerjaData() {
       }
 
       const { pegawaiKinerja, apiStatistik } = await loadKinerjaData(bulan, tahun);
-      const targetBulanan = getTargetBulanan(hariKerjaData, bulan, tahun);
+      
+      // Hitung target bulanan tunggal
+      let hariKerja = apiStatistik.hari_kerja || 0;
+      if (hariKerja === 0 && hariKerjaData.length > 0) {
+        hariKerja = hariKerjaData.filter(h => {
+          const date = new Date(h.tanggal);
+          return date.getMonth() + 1 === bulan && date.getFullYear() === tahun;
+        }).length;
+      }
+      if (hariKerja === 0) {
+        // Fallback: hitung manual
+        const daysInMonth = new Date(tahun, bulan, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(tahun, bulan - 1, day);
+          const dayOfWeek = date.getDay();
+          if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+            hariKerja++;
+          }
+        }
+      }
+      
+      const targetBulanan = 50 * hariKerja;
       
       let pegawaiBulanan = {};
       let statusCounts = {
@@ -245,18 +230,22 @@ export function useKinerjaData() {
 
       if (pegawaiKinerja && pegawaiKinerja.length > 0) {
         pegawaiKinerja.forEach(pegawai => {
+          // Pencapaian berdasarkan total panjang
+          const pencapaian = pegawai.pencapaian !== undefined 
+            ? pegawai.pencapaian 
+            : (pegawai.total_panjang / targetBulanan) * 100 || 0;
+          
           pegawaiBulanan[pegawai.nama] = {
             data: pegawai,
             total_hari_lapor: pegawai.total_hari_lapor || 0,
             total_kr: pegawai.total_kr || 0,
             total_kn: pegawai.total_kn || 0,
+            total_panjang: pegawai.total_panjang || 0,
             rata_harian_kr: pegawai.rata_harian_kr || 0,
             rata_harian_kn: pegawai.rata_harian_kn || 0,
             persen_kehadiran: pegawai.persen_kehadiran || 0,
-            pencapaian_kr: pegawai.pencapaian_kr || 0,
-            pencapaian_kn: pegawai.pencapaian_kn || 0,
-            target_kr_bulanan: targetBulanan.target_kr,
-            target_kn_bulanan: targetBulanan.target_kn,
+            pencapaian: parseFloat(pencapaian.toFixed(1)),
+            target_bulanan: pegawai.target_bulanan || targetBulanan,
             status: pegawai.status || 'tidak_ada_laporan',
             wilayah: pegawai.wilayah || 'Tidak diketahui'
           };
@@ -274,34 +263,34 @@ export function useKinerjaData() {
             total_hari_lapor: 0,
             total_kr: 0,
             total_kn: 0,
+            total_panjang: 0,
             rata_harian_kr: 0,
             rata_harian_kn: 0,
             persen_kehadiran: 0,
-            pencapaian_kr: 0,
-            pencapaian_kn: 0,
-            target_kr_bulanan: targetBulanan.target_kr,
-            target_kn_bulanan: targetBulanan.target_kn,
+            pencapaian: 0,
+            target_bulanan: targetBulanan,
             status: 'tidak_ada_laporan',
             wilayah: pegawai.wilayah_penugasan || 'Tidak diketahui'
           };
         });
+        statusCounts.tidak_ada_laporan = pegawaiData.length;
       }
 
       const labels = Object.keys(pegawaiBulanan);
-      const pencapaianKRArray = labels.map(nama => pegawaiBulanan[nama].pencapaian_kr);
-      const pencapaianKNArray = labels.map(nama => pegawaiBulanan[nama].pencapaian_kn);
+      const pencapaianArray = labels.map(nama => pegawaiBulanan[nama].pencapaian);
       const totalKRArray = labels.map(nama => pegawaiBulanan[nama].total_kr);
       const totalKNArray = labels.map(nama => pegawaiBulanan[nama].total_kn);
+      const totalPanjangArray = labels.map(nama => pegawaiBulanan[nama].total_panjang);
       const statusArray = labels.map(nama => pegawaiBulanan[nama].status);
+      const targetArray = labels.map(() => targetBulanan);
 
       const chartData = {
         labels,
         totalKR: totalKRArray,
         totalKN: totalKNArray,
-        targetKR: labels.map(() => targetBulanan.target_kr),
-        targetKN: labels.map(() => targetBulanan.target_kn),
-        pencapaianKR: pencapaianKRArray,
-        pencapaianKN: pencapaianKNArray,
+        totalPanjang: totalPanjangArray,
+        target: targetArray,
+        pencapaian: pencapaianArray,
         status: statusArray,
         statusCounts,
         pegawaiData: pegawaiBulanan,
@@ -309,49 +298,51 @@ export function useKinerjaData() {
         selectedMonth: bulan,
         selectedYear: tahun,
         totalPegawai: pegawaiData.length,
-        rataPencapaianKR: apiStatistik.rata_pencapaian_kr || 0,
-        rataPencapaianKN: apiStatistik.rata_pencapaian_kn || 0,
-        totalKRAchieved: apiStatistik.total_kr || 0,
-        totalKNAchieved: apiStatistik.total_kn || 0,
-        totalKRTarget: targetBulanan.target_kr * pegawaiData.length,
-        totalKNTarget: targetBulanan.target_kn * pegawaiData.length,
-        hariKerja: targetBulanan.hari_kerja
+        rataPencapaian: apiStatistik.rata_pencapaian || 
+          (pencapaianArray.reduce((a, b) => a + b, 0) / (pencapaianArray.length || 1)) || 0,
+        totalPanjangAchieved: apiStatistik.total_panjang || 
+          totalPanjangArray.reduce((a, b) => a + b, 0),
+        totalTarget: targetBulanan * pegawaiData.length,
+        hariKerja: hariKerja,
+        targetBulanan: targetBulanan
       };
 
+      // Proses statistik wilayah
       const wilayahMap = {};
-      WILAYAH_LIST.forEach(wilayah => {
-        wilayahMap[wilayah] = {
-          wilayah,
+      WILAYAH_LIST.forEach(wilayahItem => {
+        wilayahMap[wilayahItem] = {
+          wilayah: wilayahItem,
           totalPegawai: 0,
           totalSudahLapor: 0,
           totalKR: 0,
           totalKN: 0,
-          targetKR: 0,
-          targetKN: 0,
-          rataPencapaianKR: 0,
-          rataPencapaianKN: 0
+          totalPanjang: 0,
+          target: 0,
+          rataPencapaian: 0
         };
       });
 
       Object.values(pegawaiBulanan).forEach(pegawai => {
-        const wilayah = pegawai.wilayah;
-        if (wilayahMap[wilayah]) {
-          wilayahMap[wilayah].totalPegawai++;
-          wilayahMap[wilayah].targetKR += pegawai.target_kr_bulanan;
-          wilayahMap[wilayah].targetKN += pegawai.target_kn_bulanan;
+        const wilayahPegawai = pegawai.wilayah;
+        if (wilayahMap[wilayahPegawai]) {
+          wilayahMap[wilayahPegawai].totalPegawai++;
+          wilayahMap[wilayahPegawai].target += pegawai.target_bulanan;
           
           if (pegawai.total_hari_lapor > 0) {
-            wilayahMap[wilayah].totalSudahLapor++;
-            wilayahMap[wilayah].totalKR += pegawai.total_kr;
-            wilayahMap[wilayah].totalKN += pegawai.total_kn;
+            wilayahMap[wilayahPegawai].totalSudahLapor++;
+            wilayahMap[wilayahPegawai].totalKR += pegawai.total_kr;
+            wilayahMap[wilayahPegawai].totalKN += pegawai.total_kn;
+            wilayahMap[wilayahPegawai].totalPanjang += pegawai.total_panjang;
           }
         }
       });
 
-      Object.values(wilayahMap).forEach(wilayah => {
-        if (wilayah.totalSudahLapor > 0) {
-          wilayah.rataPencapaianKR = wilayah.targetKR > 0 ? (wilayah.totalKR / wilayah.targetKR) * 100 : 0;
-          wilayah.rataPencapaianKN = wilayah.targetKN > 0 ? (wilayah.totalKN / wilayah.targetKN) * 100 : 0;
+      Object.values(wilayahMap).forEach(wilayahItem => {
+        if (wilayahItem.totalSudahLapor > 0) {
+          wilayahItem.rataPencapaian = wilayahItem.target > 0 
+            ? (wilayahItem.totalPanjang / wilayahItem.target) * 100 
+            : 0;
+          wilayahItem.rataPencapaian = parseFloat(wilayahItem.rataPencapaian.toFixed(1));
         }
       });
 
@@ -361,8 +352,8 @@ export function useKinerjaData() {
         labels: wilayahWithData.map(w => w.wilayah),
         datasets: [
           {
-            label: 'KR (Dikerjakan)',
-            data: wilayahWithData.map(w => w.totalKR),
+            label: 'Total Panjang (KR+KN)',
+            data: wilayahWithData.map(w => w.totalPanjang),
             backgroundColor: 'rgba(34, 197, 94, 0.9)',
             borderColor: 'rgb(34, 197, 94)',
             borderWidth: 2,
@@ -371,30 +362,10 @@ export function useKinerjaData() {
             categoryPercentage: 0.8
           },
           {
-            label: 'Target KR',
-            data: wilayahWithData.map(w => w.targetKR),
+            label: 'Target Bulanan',
+            data: wilayahWithData.map(w => w.target),
             backgroundColor: 'rgba(239, 68, 68, 0.9)',
             borderColor: 'rgb(239, 68, 68)',
-            borderWidth: 2,
-            borderRadius: 6,
-            barPercentage: 0.7,
-            categoryPercentage: 0.8
-          },
-          {
-            label: 'KN (Dikerjakan)',
-            data: wilayahWithData.map(w => w.totalKN),
-            backgroundColor: 'rgba(74, 222, 128, 0.9)',
-            borderColor: 'rgb(74, 222, 128)',
-            borderWidth: 2,
-            borderRadius: 6,
-            barPercentage: 0.7,
-            categoryPercentage: 0.8
-          },
-          {
-            label: 'Target KN',
-            data: wilayahWithData.map(w => w.targetKN),
-            backgroundColor: 'rgba(248, 113, 113, 0.9)',
-            borderColor: 'rgb(248, 113, 113)',
             borderWidth: 2,
             borderRadius: 6,
             barPercentage: 0.7,
@@ -403,12 +374,36 @@ export function useKinerjaData() {
         ]
       };
 
+      const totalSudahLaporCount = statusCounts.tercapai_target + statusCounts.hampir_tercapai + statusCounts.sedang + statusCounts.tidak_tercapai;
+      const persenSudahLapor = chartData.totalPegawai > 0 
+        ? (totalSudahLaporCount / chartData.totalPegawai) * 100 
+        : 0;
+
       if (isMounted.current) {
         setState(prev => ({
           ...prev,
           chartData,
           wilayahChartData,
           statistikWilayah: wilayahWithData,
+          statistikBulanan: {
+            total_pegawai: chartData.totalPegawai,
+            total_sudah_lapor: totalSudahLaporCount,
+            total_belum_lapor: statusCounts.tidak_ada_laporan,
+            total_tercapai_target: statusCounts.tercapai_target,
+            total_hampir_tercapai: statusCounts.hampir_tercapai,
+            total_sedang: statusCounts.sedang,
+            total_tidak_tercapai: statusCounts.tidak_tercapai,
+            rata_kr: chartData.totalKR.reduce((a, b) => a + b, 0) / (totalSudahLaporCount || 1),
+            rata_kn: chartData.totalKN.reduce((a, b) => a + b, 0) / (totalSudahLaporCount || 1),
+            rata_panjang: chartData.totalPanjangAchieved / (totalSudahLaporCount || 1),
+            rata_pencapaian: chartData.rataPencapaian,
+            persen_sudah_lapor: parseFloat(persenSudahLapor.toFixed(1)),
+            persen_tercapai_target: statusCounts.tercapai_target > 0 
+              ? parseFloat(((statusCounts.tercapai_target / totalSudahLaporCount) * 100).toFixed(1)) 
+              : 0,
+            hari_kerja: chartData.hariKerja,
+            target_bulanan: targetBulanan
+          },
           loading: false
         }));
       }
@@ -433,7 +428,7 @@ export function useKinerjaData() {
       isProcessing.current = false;
       return null;
     }
-  }, [state.selectedMonth, state.selectedYear, state.chartData, loadPegawaiData, loadHariKerjaData, loadKinerjaData, getTargetBulanan]);
+  }, [state.selectedMonth, state.selectedYear, state.chartData, loadPegawaiData, loadHariKerjaData, loadKinerjaData]);
 
   const handleMonthChange = useCallback((month) => {
     console.log('🔄 Mengubah bulan ke:', month);
@@ -584,10 +579,9 @@ export function useKinerjaData() {
         'Persen Kehadiran': `${(data.persen_kehadiran || 0).toFixed(1)}%`,
         'Total KR (m)': (data.total_kr || 0).toFixed(2),
         'Total KN (m)': (data.total_kn || 0).toFixed(2),
-        'Target KR (m)': (data.target_kr_bulanan || 0).toFixed(2),
-        'Target KN (m)': (data.target_kn_bulanan || 0).toFixed(2),
-        'Pencapaian KR': `${(data.pencapaian_kr || 0).toFixed(1)}%`,
-        'Pencapaian KN': `${(data.pencapaian_kn || 0).toFixed(1)}%`,
+        'Total Panjang (m)': (data.total_panjang || 0).toFixed(2),
+        'Target Bulanan (m)': (data.target_bulanan || 0).toFixed(2),
+        'Pencapaian': `${(data.pencapaian || 0).toFixed(1)}%`,
         'Rata-rata KR Harian': (data.rata_harian_kr || 0).toFixed(2),
         'Rata-rata KN Harian': (data.rata_harian_kn || 0).toFixed(2),
       });
@@ -630,13 +624,11 @@ export function useKinerjaData() {
       'Sudah Lapor': wilayah.totalSudahLapor,
       'Persen Kehadiran': `${wilayah.totalPegawai > 0 ? ((wilayah.totalSudahLapor / wilayah.totalPegawai) * 100).toFixed(1) : 0}%`,
       'Total KR (m)': (wilayah.totalKR || 0).toFixed(2),
-      'Target KR (m)': (wilayah.targetKR || 0).toFixed(2),
-      'Selisih KR (m)': ((wilayah.totalKR || 0) - (wilayah.targetKR || 0)).toFixed(2),
-      'Pencapaian KR': `${(wilayah.rataPencapaianKR || 0).toFixed(1)}%`,
       'Total KN (m)': (wilayah.totalKN || 0).toFixed(2),
-      'Target KN (m)': (wilayah.targetKN || 0).toFixed(2),
-      'Selisih KN (m)': ((wilayah.totalKN || 0) - (wilayah.targetKN || 0)).toFixed(2),
-      'Pencapaian KN': `${(wilayah.rataPencapaianKN || 0).toFixed(1)}%`,
+      'Total Panjang (m)': (wilayah.totalPanjang || 0).toFixed(2),
+      'Target Bulanan (m)': (wilayah.target || 0).toFixed(2),
+      'Selisih (m)': ((wilayah.totalPanjang || 0) - (wilayah.target || 0)).toFixed(2),
+      'Pencapaian': `${(wilayah.rataPencapaian || 0).toFixed(1)}%`,
     }));
     
     const filename = `statistik_wilayah_${getNamaBulan(state.selectedMonth)}_${state.selectedYear}`;
@@ -674,6 +666,7 @@ export function useKinerjaData() {
     const exportData = [{
       'Periode': `${getNamaBulan(state.selectedMonth)} ${state.selectedYear}`,
       'Hari Kerja': stat.hari_kerja || 0,
+      'Target Bulanan (m)': (stat.target_bulanan || 0).toFixed(2),
       'Total Pegawai': stat.total_pegawai || 0,
       'Sudah Lapor': stat.total_sudah_lapor || 0,
       'Belum Lapor': stat.total_belum_lapor || 0,
@@ -684,12 +677,10 @@ export function useKinerjaData() {
       'Tidak Tercapai': stat.total_tidak_tercapai || 0,
       'Rata-rata KR (m)': (stat.rata_kr || 0).toFixed(2),
       'Rata-rata KN (m)': (stat.rata_kn || 0).toFixed(2),
-      'Rata-rata Pencapaian KR': `${(stat.rata_pencapaian_kr || 0).toFixed(1)}%`,
-      'Rata-rata Pencapaian KN': `${(stat.rata_pencapaian_kn || 0).toFixed(1)}%`,
-      'Total KR (m)': (state.chartData.totalKRAchieved || 0).toFixed(2),
-      'Total KN (m)': (state.chartData.totalKNAchieved || 0).toFixed(2),
-      'Target KR (m)': (state.chartData.totalKRTarget || 0).toFixed(2),
-      'Target KN (m)': (state.chartData.totalKNTarget || 0).toFixed(2),
+      'Rata-rata Total (m)': (stat.rata_panjang || 0).toFixed(2),
+      'Rata-rata Pencapaian': `${(stat.rata_pencapaian || 0).toFixed(1)}%`,
+      'Total Panjang (m)': (state.chartData.totalPanjangAchieved || 0).toFixed(2),
+      'Total Target (m)': (state.chartData.totalTarget || 0).toFixed(2),
     }];
     
     const filename = `rekap_kinerja_${getNamaBulan(state.selectedMonth)}_${state.selectedYear}`;
@@ -738,11 +729,10 @@ export function useKinerjaData() {
                       data.status === 'sedang' ? 'Sedang' :
                       data.status === 'tidak_tercapai' ? 'Tidak Tercapai' : 'Tidak Ada Laporan',
             'Total KR (m)': (data.total_kr || 0).toFixed(2),
-            'Target KR (m)': (data.target_kr_bulanan || 0).toFixed(2),
-            'Pencapaian KR': `${(data.pencapaian_kr || 0).toFixed(1)}%`,
             'Total KN (m)': (data.total_kn || 0).toFixed(2),
-            'Target KN (m)': (data.target_kn_bulanan || 0).toFixed(2),
-            'Pencapaian KN': `${(data.pencapaian_kn || 0).toFixed(1)}%`,
+            'Total Panjang (m)': (data.total_panjang || 0).toFixed(2),
+            'Target Bulanan (m)': (data.target_bulanan || 0).toFixed(2),
+            'Pencapaian': `${(data.pencapaian || 0).toFixed(1)}%`,
           });
         }
       }
@@ -755,11 +745,10 @@ export function useKinerjaData() {
             'Nama/Wilayah': wilayah.wilayah,
             'Status': '-',
             'Total KR (m)': (wilayah.totalKR || 0).toFixed(2),
-            'Target KR (m)': (wilayah.targetKR || 0).toFixed(2),
-            'Pencapaian KR': `${(wilayah.rataPencapaianKR || 0).toFixed(1)}%`,
             'Total KN (m)': (wilayah.totalKN || 0).toFixed(2),
-            'Target KN (m)': (wilayah.targetKN || 0).toFixed(2),
-            'Pencapaian KN': `${(wilayah.rataPencapaianKN || 0).toFixed(1)}%`,
+            'Total Panjang (m)': (wilayah.totalPanjang || 0).toFixed(2),
+            'Target Bulanan (m)': (wilayah.target || 0).toFixed(2),
+            'Pencapaian': `${(wilayah.rataPencapaian || 0).toFixed(1)}%`,
           });
         });
       }

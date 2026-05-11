@@ -1,3 +1,4 @@
+// page.js (update bagian onViewDetail)
 'use client';
 import { useState, useEffect } from 'react';
 import { Search, Plus, RefreshCw, AlertCircle, Briefcase } from "lucide-react";
@@ -13,18 +14,35 @@ import { TabButton } from './components/penugasan/TabButton';
 import { PenugasanTable } from './components/penugasan/PenugasanTable';
 import { PenugasanFormModal } from './components/penugasan/PenugasanFormModal';
 import { MonitoringModal } from './components/penugasan/MonitoringModal';
+import { DetailPenugasanModal } from './components/penugasan/DetailPenugasanModal';
 
 export default function AdminManajemenPenugasan() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showFormModal, setShowFormModal] = useState(false);
   const [showMonitoringModal, setShowMonitoringModal] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedPenugasan, setSelectedPenugasan] = useState(null);
+  const [detailPenugasan, setDetailPenugasan] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(false); // Loading state untuk detail
   const [monitoringData, setMonitoringData] = useState(null);
   const [monitoringDate, setMonitoringDate] = useState(new Date().toISOString().split('T')[0]);
   const [search, setSearch] = useState("");
   
   const router = useRouter();
-  const { penugasanList, loading, error, jenisFilter, setJenisFilter, loadPenugasanData, handleEdit, handleDelete, handleSoftDelete, handleUpdateStatus, handleViewMonitoring } = usePenugasan();
+  const { 
+    penugasanList, 
+    loading, 
+    error, 
+    jenisFilter, 
+    setJenisFilter, 
+    loadPenugasanData, 
+    getPenugasanDetail, // Ambil fungsi baru
+    handleEdit, 
+    handleDelete, 
+    handleSoftDelete, 
+    handleUpdateStatus, 
+    handleViewMonitoring 
+  } = usePenugasan();
   const { usersList } = useUsers();
   const { wilayahList } = useWilayah();
   
@@ -50,10 +68,21 @@ export default function AdminManajemenPenugasan() {
   const onEditPenugasan = async (penugasan) => {
     const result = await handleEdit(penugasan.id, wilayahList, usersList);
     if (result) {
-      // Gunakan fungsi setEditData dari formHook
       formHook.setEditData(result.data);
       setShowFormModal(true);
     }
+  };
+
+  // Perbaiki fungsi onViewDetail untuk mengambil data dari API
+  const onViewDetail = async (penugasan) => {
+    setLoadingDetail(true);
+    // Ambil detail lengkap dari API
+    const detailData = await getPenugasanDetail(penugasan.id);
+    if (detailData) {
+      setDetailPenugasan(detailData);
+      setShowDetailModal(true);
+    }
+    setLoadingDetail(false);
   };
 
   const onViewMonitoring = (penugasan) => {
@@ -137,6 +166,7 @@ export default function AdminManajemenPenugasan() {
               <PenugasanTable 
                 filteredPenugasan={filteredPenugasan}
                 loading={loading}
+                onViewDetail={onViewDetail}
                 onViewMonitoring={onViewMonitoring}
                 onEdit={onEditPenugasan}
                 onUpdateStatus={(id, status, nama) => handleUpdateStatus(id, status, nama, loadPenugasanData)}
@@ -179,6 +209,19 @@ export default function AdminManajemenPenugasan() {
               handleViewMonitoring(selectedPenugasan, date, setMonitoringData, setShowMonitoringModal, setSelectedPenugasan);
             }}
             onClose={() => setShowMonitoringModal(false)}
+          />
+        )}
+
+        {/* Detail Modal dengan loading state */}
+        {showDetailModal && (
+          <DetailPenugasanModal
+            isOpen={showDetailModal}
+            onClose={() => {
+              setShowDetailModal(false);
+              setDetailPenugasan(null);
+            }}
+            penugasan={detailPenugasan}
+            loading={loadingDetail}
           />
         )}
       </div>

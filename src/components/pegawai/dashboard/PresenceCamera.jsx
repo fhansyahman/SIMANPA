@@ -1,7 +1,9 @@
+// components/pegawai/dashboard/PresenceCamera.js (DENGAN MAP SATELIT - FIXED)
+
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Camera, MapPin } from "lucide-react";
+import { Camera } from "lucide-react";
 
 export default function PresenceCamera({ 
   onCapture, 
@@ -17,33 +19,26 @@ export default function PresenceCamera({
   const [cameraError, setCameraError] = useState(null);
   const [isVideoReady, setIsVideoReady] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
-  const [leafletLoaded, setLeafletLoaded] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const mapInstanceRef = useRef(null);
   const mapContainerRef = useRef(null);
+  const mapInstanceRef = useRef(null);
   const playPromiseRef = useRef(null);
   const isMounted = useRef(true);
 
-  // Load Leaflet scripts dengan aman
+  // Load Leaflet dan leaflet-image
   useEffect(() => {
     if (typeof window === 'undefined') return;
     
     const loadLeaflet = async () => {
       try {
-        // Cek apakah sudah terload
-        if (window.L && window.leafletImage) {
-          setLeafletLoaded(true);
-          return;
-        }
-
-        // Load CSS
-        if (!document.getElementById('leaflet-css')) {
+        // Load CSS Leaflet
+        if (!document.querySelector('link[href*="leaflet.css"]')) {
           const link = document.createElement('link');
-          link.id = 'leaflet-css';
           link.rel = 'stylesheet';
-          link.href = 'https://unpkg.com/leaflet/dist/leaflet.css';
+          link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
           document.head.appendChild(link);
         }
 
@@ -51,7 +46,7 @@ export default function PresenceCamera({
         if (!window.L) {
           await new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://unpkg.com/leaflet/dist/leaflet.js';
+            script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
             script.onload = resolve;
             script.onerror = reject;
             document.head.appendChild(script);
@@ -62,15 +57,14 @@ export default function PresenceCamera({
         if (!window.leafletImage) {
           await new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://unpkg.com/leaflet-image/leaflet-image.js';
+            script.src = 'https://unpkg.com/leaflet-image@0.4.0/leaflet-image.js';
             script.onload = resolve;
             script.onerror = reject;
             document.head.appendChild(script);
           });
         }
 
-        setLeafletLoaded(true);
-        console.log('✅ Leaflet loaded successfully');
+        console.log('✅ Leaflet loaded');
       } catch (error) {
         console.error('❌ Error loading Leaflet:', error);
       }
@@ -116,22 +110,23 @@ export default function PresenceCamera({
         }
       }, 100);
       
-      return () => {
-        clearTimeout(timer);
-        stopCamera();
-      };
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
-  // Inisialisasi peta saat lokasi tersedia
+  // Inisialisasi peta saat lokasi tersedia dan Leaflet sudah load
   useEffect(() => {
-    if (isOpen && locationData?.coords?.lat && locationData?.coords?.lon && leafletLoaded && window.L) {
-      // Beri sedikit delay untuk memastikan semuanya siap
-      setTimeout(() => {
-        initMap(locationData.coords.lat, locationData.coords.lon);
+    if (isOpen && locationData?.coords?.lat && locationData?.coords?.lon && window.L) {
+      // Tunggu sebentar agar DOM siap
+      const timer = setTimeout(() => {
+        if (isMounted.current) {
+          initMap(locationData.coords.lat, locationData.coords.lon);
+        }
       }, 500);
+      
+      return () => clearTimeout(timer);
     }
-  }, [isOpen, locationData, leafletLoaded]);
+  }, [isOpen, locationData?.coords?.lat, locationData?.coords?.lon]);
 
   const stopCamera = () => {
     try {
@@ -175,9 +170,7 @@ export default function PresenceCamera({
         setIsVideoReady(true);
       }
     } catch (error) {
-      if (error.name === 'AbortError') {
-        console.log('Play request was interrupted');
-      } else {
+      if (error.name !== 'AbortError') {
         console.error('Error playing video:', error);
         if (isMounted.current) {
           setCameraError('Gagal memutar video kamera');
@@ -202,12 +195,11 @@ export default function PresenceCamera({
       
       stopCamera();
       
-      // FORCE MENGGUNAKAN KAMERA DEPAN (facingMode: "user")
       const constraints = {
         video: { 
           width: { ideal: 1280 },
           height: { ideal: 720 },
-          facingMode: { exact: "user" } // Memaksa kamera depan, jika tidak ada akan error
+          facingMode: { exact: "user" }
         },
         audio: false
       };
@@ -232,15 +224,13 @@ export default function PresenceCamera({
     } catch (error) {
       console.error("Error mengakses kamera:", error);
       
-      // Fallback jika facingMode exact gagal
       if (error.name === 'OverconstrainedError') {
         try {
-          console.log("Mencoba dengan facingMode: user (tidak exact)");
           const fallbackConstraints = {
             video: { 
               width: { ideal: 1280 },
               height: { ideal: 720 },
-              facingMode: "user" // Tidak exact, tetap prioritas kamera depan
+              facingMode: "user"
             },
             audio: false
           };
@@ -257,14 +247,14 @@ export default function PresenceCamera({
             return fallbackStream;
           }
         } catch (fallbackError) {
-          console.error("Fallback juga gagal:", fallbackError);
+          console.error("Fallback gagal:", fallbackError);
           if (isMounted.current) {
-            setCameraError("Tidak dapat mengakses kamera depan. Pastikan perangkat Anda memiliki kamera depan.");
+            setCameraError("Tidak dapat mengakses kamera depan.");
           }
         }
       } else {
         if (isMounted.current) {
-          setCameraError("Tidak dapat mengakses kamera. Pastikan Anda memberikan izin akses kamera.");
+          setCameraError("Tidak dapat mengakses kamera.");
         }
       }
       
@@ -284,13 +274,13 @@ export default function PresenceCamera({
         mapInstanceRef.current = null;
       }
 
-      // Hapus container lama jika ada
+      // Hapus container lama
       const oldContainer = document.getElementById('hidden-map-container');
       if (oldContainer) {
         oldContainer.remove();
       }
       
-      // Buat container peta baru
+      // Buat container peta baru (hidden)
       const mapDiv = document.createElement('div');
       mapDiv.id = 'hidden-map-container';
       mapDiv.style.width = '300px';
@@ -298,27 +288,26 @@ export default function PresenceCamera({
       mapDiv.style.position = 'absolute';
       mapDiv.style.top = '-9999px';
       mapDiv.style.left = '-9999px';
-      mapDiv.style.zIndex = '-9999';
+      mapDiv.style.visibility = 'hidden';
       document.body.appendChild(mapDiv);
       
       // Buat map
-      const newMap = window.L.map(mapDiv, { 
+      const map = window.L.map(mapDiv, { 
         attributionControl: false, 
         zoomControl: false 
       }).setView([lat, lon], 18);
       
-      // Tambah tile layer satelit
+      // Tambah tile layer satelit (Google Satellite)
       window.L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
         maxZoom: 20,
         subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
         attribution: 'Google Satellite'
-      }).addTo(newMap);
+      }).addTo(map);
       
       // Tambah marker
-      window.L.marker([lat, lon]).addTo(newMap);
+      window.L.marker([lat, lon]).addTo(map);
       
-      // Simpan referensi
-      mapInstanceRef.current = newMap;
+      mapInstanceRef.current = map;
       
       // Tunggu map selesai render
       setTimeout(() => {
@@ -326,14 +315,41 @@ export default function PresenceCamera({
           setIsMapReady(true);
           console.log('✅ Map ready');
         }
-      }, 1000);
+      }, 1500);
       
     } catch (error) {
       console.error('Error init map:', error);
+      // Jika map gagal, tetap set ready agar foto tetap bisa diambil (tanpa map)
+      setIsMapReady(true);
     }
   };
 
-  // ============= FUNGSI EKSTRAK DATA LOKASI =============
+  // Render map ke canvas
+  const renderMapToCanvas = () => {
+    return new Promise((resolve) => {
+      if (!mapInstanceRef.current || !window.leafletImage) {
+        console.log('Map or leafletImage not ready, skipping map overlay');
+        resolve(null);
+        return;
+      }
+      
+      try {
+        window.leafletImage(mapInstanceRef.current, (err, mapCanvas) => {
+          if (err) {
+            console.error('Gagal render peta:', err);
+            resolve(null);
+          } else {
+            resolve(mapCanvas);
+          }
+        });
+      } catch (error) {
+        console.error('Error rendering map:', error);
+        resolve(null);
+      }
+    });
+  };
+
+  // Ekstrak detail lokasi dari alamat (jika ada)
   const extractLocationDetails = (alamatArray) => {
     if (!alamatArray || alamatArray.length === 0) {
       return {
@@ -372,32 +388,7 @@ export default function PresenceCamera({
     return { kecamatan, kabupaten, provinsi, negara, jalan, koordinat };
   };
 
-  // ============= FUNGSI RENDER MAP KE CANVAS =============
-  const renderMapToCanvas = () => {
-    return new Promise((resolve) => {
-      if (!mapInstanceRef.current || !window.leafletImage) {
-        console.log('Map or leafletImage not ready');
-        resolve(null);
-        return;
-      }
-      
-      try {
-        window.leafletImage(mapInstanceRef.current, (err, mapCanvas) => {
-          if (err) {
-            console.error('Gagal render peta:', err);
-            resolve(null);
-          } else {
-            resolve(mapCanvas);
-          }
-        });
-      } catch (error) {
-        console.error('Error rendering map:', error);
-        resolve(null);
-      }
-    });
-  };
-
-  // ============= FUNGSI AMBIL FOTO DENGAN PETA SATELIT =============
+  // Ambil foto dengan map satelit
   const ambilFotoDenganLokasi = async () => {
     if (!videoRef.current || !canvasRef.current) {
       alert("Kamera tidak tersedia");
@@ -409,15 +400,12 @@ export default function PresenceCamera({
       return;
     }
 
-    if (!locationData || !locationData.alamat || locationData.alamat.length === 0) {
+    if (!locationData?.coords) {
       alert("Data lokasi belum tersedia");
       return;
     }
-
-    if (!mapInstanceRef.current || !window.leafletImage) {
-      alert("Peta satelit belum siap");
-      return;
-    }
+    
+    setIsCapturing(true);
     
     try {
       const video = videoRef.current;
@@ -431,12 +419,12 @@ export default function PresenceCamera({
       // Gambar video
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // Render peta
+      // Render peta (jika siap)
       const mapCanvas = await renderMapToCanvas();
       
-      if (mapCanvas) {
+      if (mapCanvas && isMapReady) {
         // Tempelkan peta di pojok kanan bawah
-        const mapSize = 150;
+        const mapSize = 140;
         const rightMargin = 15;
         const bottomMargin = 15;
         
@@ -460,7 +448,10 @@ export default function PresenceCamera({
       }
 
       // ===== OVERLAY TEKS DI KIRI BAWAH =====
-      const locationDetails = extractLocationDetails(locationData.alamat);
+      // Gunakan alamat dari locationData jika ada
+      const locationDetails = locationData.alamat 
+        ? extractLocationDetails(locationData.alamat)
+        : { kecamatan: "-", kabupaten: "-", provinsi: "-", negara: "-", jalan: "-", koordinat: "-" };
       
       // Waktu
       const now = new Date();
@@ -484,55 +475,40 @@ export default function PresenceCamera({
       ctx.shadowOffsetY = 1;
       
       const leftMargin = 15;
-      const bottomMargin_ = 20;
-      let yPos = canvas.height - bottomMargin_ - 85;
+      let yPos = canvas.height - 85;
       
       // Baris 1: Lokasi
-      ctx.font = "bold 14px Arial, sans-serif";
+      ctx.font = "bold 13px Arial, sans-serif";
       ctx.fillStyle = "#FFFFFF";
       
-      let locationText = `${locationDetails.kecamatan}, ${locationDetails.kabupaten}, ${locationDetails.provinsi}`;
-      if (locationDetails.kecamatan === "-") {
-        locationText = locationData.alamat[0] || "Indonesia";
+      let locationText = "";
+      if (locationDetails.kecamatan !== "-") {
+        locationText = `${locationDetails.kecamatan}, ${locationDetails.kabupaten}`;
+      } else if (locationData.alamat && locationData.alamat.length > 0) {
+        locationText = locationData.alamat[0]?.substring(0, 40) || "Indonesia";
+      } else {
+        locationText = `${locationData.coords.lat.toFixed(6)}°, ${locationData.coords.lon.toFixed(6)}°`;
       }
       ctx.fillText(locationText, leftMargin, yPos);
       
-      // Baris 2: Jalan
-      yPos += 20;
-      ctx.font = "12px Arial, sans-serif";
-      let jalanText = locationDetails.jalan;
-      if (jalanText === "-") {
-        jalanText = locationData.alamat[1] || "";
-      }
-      if (jalanText.length > 50) {
-        jalanText = jalanText.substring(0, 47) + "...";
-      }
-      ctx.fillText(jalanText, leftMargin, yPos);
-      
-      // Baris 3: Koordinat
-      yPos += 17;
+      // Baris 2: Koordinat
+      yPos += 18;
       ctx.font = "11px Arial, sans-serif";
       ctx.fillStyle = "#FFD700";
-      
-      let coordText = locationDetails.koordinat;
-      if (coordText === "-" && locationData.coords) {
-        coordText = `Lat ${locationData.coords.lat.toFixed(6)}° Lon ${locationData.coords.lon.toFixed(6)}°`;
-      }
+      const coordText = `${locationData.coords.lat.toFixed(6)}°, ${locationData.coords.lon.toFixed(6)}°`;
       ctx.fillText(coordText, leftMargin, yPos);
       
-      // Baris 4: Tanggal
-      yPos += 17;
+      // Baris 3: Tanggal dan Waktu
+      yPos += 18;
       ctx.font = "bold 11px Arial, sans-serif";
       ctx.fillStyle = "#4CAF50";
-      
       const waktuFormat = `${dayName}, ${date}/${month}/${year} ${hour}:${minute}:${second} ${ampm}`;
       ctx.fillText(waktuFormat, leftMargin, yPos);
       
-      // Baris 5: Status
-      yPos += 17;
+      // Baris 4: Status
+      yPos += 18;
       ctx.font = "bold 12px Arial, sans-serif";
       ctx.fillStyle = type === "masuk" ? "#4CAF50" : "#FF9800";
-      
       const statusText = `${type === "masuk" ? "CHECK IN" : "CHECK OUT"} - ${locationData.user?.nama || "Karyawan"}`;
       ctx.fillText(statusText, leftMargin, yPos);
       
@@ -553,6 +529,8 @@ export default function PresenceCamera({
     } catch (error) {
       console.error("Error mengambil foto:", error);
       alert("Gagal mengambil foto. Silakan coba lagi.");
+    } finally {
+      setIsCapturing(false);
     }
   };
 
@@ -574,8 +552,10 @@ export default function PresenceCamera({
 
   if (!isOpen) return null;
 
+  const canTakePhoto = isVideoReady && !isLoading && !cameraError && locationData?.coords;
+
   return (
-    <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md relative">
+    <div className="bg-white rounded-xl p-6 w-full max-w-md">
       <div className="text-center mb-4">
         <h3 className="text-lg font-semibold text-slate-700">
           {type === "masuk" ? "Check In" : "Check Out"}
@@ -586,42 +566,44 @@ export default function PresenceCamera({
             day: "numeric",
             month: "long",
             year: "numeric"
-          })} • {new Date().toLocaleTimeString("id-ID")}
+          })}
         </p>
+        {locationData?.coords && (
+          <p className="text-xs text-green-600 mt-1 flex items-center justify-center gap-1">
+            <span>✅ Lokasi terverifikasi</span>
+            {isMapReady && <span className="text-blue-500">• Peta siap</span>}
+          </p>
+        )}
       </div>
 
       {!foto ? (
         <>
-          {/* Informasi Kamera Depan */}
           <div className="text-center mb-3">
             <div className="text-sm text-slate-600 bg-blue-50 inline-block px-3 py-1 rounded-full">
-              📱 Menggunakan Kamera Depan
+              📱 Foto Selfie dengan Peta Satelit
             </div>
           </div>
 
-          {/* Video Preview */}
           <div className="relative bg-slate-100 rounded-lg overflow-hidden">
-           <video 
-  ref={videoRef} 
-  autoPlay 
-  playsInline 
-  muted
-  className="w-full aspect-[3/4] object-cover"  // Rasio 3:4 (lebih panjang ke bawah)
-/>
+            <video 
+              ref={videoRef} 
+              autoPlay 
+              playsInline 
+              muted
+              className="w-full aspect-[3/4] object-cover"
+            />
             
-            {/* Loading State */}
             {(isLoading || !isVideoReady) && !cameraError && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                 <div className="text-white text-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
                   <p className="text-sm">
-                    {isLoading ? "Menyiapkan kamera depan..." : "Memuat video..."}
+                    {isLoading ? "Menyiapkan kamera..." : "Memuat video..."}
                   </p>
                 </div>
               </div>
             )}
             
-            {/* Error State */}
             {cameraError && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                 <div className="text-white text-center p-4">
@@ -635,57 +617,55 @@ export default function PresenceCamera({
                 </div>
               </div>
             )}
-            
-            {/* Map Ready Indicator */}
-            {isMapReady && isVideoReady && (
-              <div className="absolute bottom-2 right-2 w-16 h-16 bg-green-500/80 rounded-lg flex items-center justify-center text-white text-xs font-bold border-2 border-white">
-                Peta Siap
+
+            {/* Indikator loading map */}
+            {locationData?.coords && !isMapReady && !cameraError && isVideoReady && (
+              <div className="absolute bottom-2 right-2 bg-black/70 rounded-lg px-2 py-1">
+                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white inline-block mr-1"></div>
+                <span className="text-white text-xs">Memuat peta...</span>
               </div>
             )}
           </div>
 
           <canvas ref={canvasRef} className="hidden" />
           
-          {/* Tombol Ambil Foto */}
           <div className="mt-4 flex justify-center">
             <button
               onClick={ambilFotoDenganLokasi}
-              disabled={
-                !isVideoReady || 
-                isLoading || 
-                cameraError || 
-                !locationData?.alamat?.length ||
-                !isMapReady
-              }
+              disabled={!canTakePhoto || isCapturing}
               className={`flex items-center gap-2 px-6 py-3 rounded-lg text-sm text-white font-medium ${
-                isVideoReady && !isLoading && !cameraError && locationData?.alamat?.length > 0 && isMapReady
+                canTakePhoto && !isCapturing
                   ? "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800" 
                   : "bg-slate-400 cursor-not-allowed"
               }`}
             >
               <Camera size={18} /> 
-              {isMapReady ? "Ambil Foto" : "Menyiapkan Peta..."}
+              {isCapturing ? "Memproses..." : "Ambil Foto"}
             </button>
           </div>
+
+          {!isMapReady && locationData?.coords && isVideoReady && (
+            <p className="text-xs text-center text-amber-600 mt-2">
+              ⏳ Peta sedang dimuat, foto akan tetap bisa diambil
+            </p>
+          )}
         </>
       ) : (
         <>
-          {/* Foto Preview */}
           <div className="relative bg-slate-100 rounded-lg overflow-hidden">
             <img 
               src={foto} 
               alt="Preview" 
-              className="w-full aspect-video object-cover"
+              className="w-full aspect-[3/4] object-cover"
             />
           </div>
           
           <p className="mt-2 text-xs text-center text-green-600">
-            Foto dengan peta berhasil diambil
+            ✅ Foto dengan peta berhasil diambil
           </p>
         </>
       )}
 
-      {/* Tombol Aksi */}
       <div className="mt-6 flex justify-between gap-3">
         <button
           onClick={onClose}

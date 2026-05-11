@@ -1,3 +1,4 @@
+// hooks/penugasan/useFormPenugasan.js
 import { useState } from 'react';
 import { penugasanAPI } from '@/lib/api';
 import Swal from "sweetalert2";
@@ -12,6 +13,7 @@ export const useFormPenugasan = (onSuccess) => {
     tanggal_selesai: '',
     jam_masuk: '08:00:00',
     jam_pulang: '17:00:00',
+    batas_akhir_pulang: '17:30:00',  // <-- TAMBAHKAN INI
     toleransi_keterlambatan: '00:15:00',
     batas_terlambat: '',
     radius: 100,
@@ -40,6 +42,7 @@ export const useFormPenugasan = (onSuccess) => {
       tanggal_selesai: '',
       jam_masuk: '08:00:00',
       jam_pulang: '17:00:00',
+      batas_akhir_pulang: '17:30:00',
       toleransi_keterlambatan: '00:15:00',
       batas_terlambat: '',
       radius: 100,
@@ -66,6 +69,7 @@ export const useFormPenugasan = (onSuccess) => {
       tanggal_selesai: penugasan.tanggal_selesai || '',
       jam_masuk: penugasan.jam_masuk || '08:00:00',
       jam_pulang: penugasan.jam_pulang || '17:00:00',
+      batas_akhir_pulang: penugasan.batas_akhir_pulang || '17:30:00',  // <-- TAMBAHKAN INI
       toleransi_keterlambatan: penugasan.toleransi_keterlambatan || '00:15:00',
       batas_terlambat: penugasan.batas_terlambat || '',
       radius: penugasan.radius || 100,
@@ -106,8 +110,8 @@ export const useFormPenugasan = (onSuccess) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      if (!formData.nama_penugasan || !formData.jam_masuk || !formData.jam_pulang) {
-        Swal.fire({ icon: "warning", title: "Data Tidak Lengkap", text: "Nama penugasan, jam masuk, dan jam pulang wajib diisi", confirmButtonColor: "#F59E0B" });
+      if (!formData.nama_penugasan || !formData.jam_masuk || !formData.jam_pulang || !formData.batas_akhir_pulang) {
+        Swal.fire({ icon: "warning", title: "Data Tidak Lengkap", text: "Nama penugasan, jam masuk, jam pulang, dan batas akhir pulang wajib diisi", confirmButtonColor: "#F59E0B" });
         return;
       }
 

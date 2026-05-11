@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { 
@@ -23,6 +23,7 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
   const [showRoutes, setShowRoutes] = useState(true);
   const [routeOpacity, setRouteOpacity] = useState(0.7);
   const [showDistanceLabels, setShowDistanceLabels] = useState(true);
+  const [mapKey, setMapKey] = useState(0); // Untuk force re-render map
   const [stats, setStats] = useState({
     total: 0,
     denganLokasiMasuk: 0,
@@ -75,6 +76,25 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     }
   }, [selectedDate]);
 
+  // Handle resize untuk map
+  useEffect(() => {
+    const handleResize = () => {
+      if (mapInstanceRef.current) {
+        setTimeout(() => {
+          mapInstanceRef.current.invalidateSize();
+        }, 200);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, []);
+
   // Fungsi untuk mengambil data presensi
   const fetchPresensiData = useCallback(async (tanggal) => {
     try {
@@ -83,17 +103,14 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
 
       console.log(`📅 Mengambil data presensi untuk tanggal: ${tanggal}`);
       
-      // Gunakan dashboardService yang sudah ada
       const response = await dashboardService.getPresensiHarian(tanggal);
       
       console.log('✅ Response dari API:', response);
 
-      // Handle response dari dashboardService
       const allData = response?.data?.data || response?.data || [];
       setAllPresensiData(allData);
       console.log(`📊 Total data dari API: ${allData.length} records`);
       
-      // Filter data yang memiliki koordinat
       const dataWithLocation = allData.filter(item => {
         const hasLatMasuk = item.latitude_masuk && item.latitude_masuk !== 0;
         const hasLngMasuk = item.longitude_masuk && item.longitude_masuk !== 0;
@@ -105,12 +122,10 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
 
       console.log(`📍 Data dengan lokasi: ${dataWithLocation.length} records`);
 
-      // Format data untuk ditampilkan di peta
       const formattedData = [];
       const lokasiYangDigunakan = new Set();
       
       dataWithLocation.forEach(item => {
-        // Entry untuk presensi masuk
         if (item.latitude_masuk && item.longitude_masuk) {
           const key = `${item.user_id || item.pegawai_id}-${item.tanggal}-masuk`;
           if (!lokasiYangDigunakan.has(key)) {
@@ -135,7 +150,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           }
         }
         
-        // Entry untuk presensi pulang
         if (item.latitude_pulang && item.longitude_pulang) {
           const key = `${item.user_id || item.pegawai_id}-${item.tanggal}-pulang`;
           if (!lokasiYangDigunakan.has(key)) {
@@ -163,7 +177,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
 
       setPresensiList(formattedData);
       
-      // Hitung statistik
       const hadir = allData.filter(p => p.status_masuk === 'Tepat Waktu').length;
       const terlambat = allData.filter(p => p.status_masuk === 'Terlambat').length;
       const izin = allData.filter(p => p.izin_id !== null).length;
@@ -179,7 +192,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
         p.latitude_pulang && p.longitude_pulang
       ).length;
 
-      // Extract wilayah unik
       const uniqueWilayah = [...new Set(allData.map(p => p.wilayah_penugasan))].filter(Boolean);
       setWilayahList(uniqueWilayah);
 
@@ -228,22 +240,45 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     }
   }, [filterTanggal, fetchPresensiData]);
 
-  // Inisialisasi map
+  // Inisialisasi map - PERBAIKAN UTAMA
   useEffect(() => {
     if (!isMapReady || !mapRef.current || mapInstanceRef.current || !leafletRef.current) return;
 
     const L = leafletRef.current;
-
-    const map = L.map(mapRef.current).setView([-7.919021, 113.820801], 11);
     
+    // Pastikan container map memiliki ukuran yang valid
+    const container = mapRef.current;
+    if (!container) return;
+    
+    // Bersihkan container terlebih dahulu
+    container.innerHTML = '';
+    
+    // Inisialisasi map dengan ukuran yang benar
+    const map = L.map(container, {
+      center: [-7.919021, 113.820801],
+      zoom: 11,
+      zoomControl: true,
+      fadeAnimation: true,
+      attributionControl: true
+    });
+    
+    // Tambahkan tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 19
     }).addTo(map);
 
     mapInstanceRef.current = map;
     markerLayerRef.current = L.layerGroup().addTo(map);
     routeLayerRef.current = L.layerGroup().addTo(map);
     distanceLabelLayerRef.current = L.layerGroup().addTo(map);
+    
+    // Force map untuk memperbarui ukurannya
+    setTimeout(() => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.invalidateSize();
+      }
+    }, 100);
 
     return () => {
       if (mapInstanceRef.current) {
@@ -251,27 +286,27 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
         mapInstanceRef.current = null;
       }
     };
-  }, [isMapReady]);
+  }, [isMapReady, mapKey]);
 
   // Fungsi untuk menghitung jarak antara dua titik (Haversine formula)
-  const calculateDistance = (lat1, lng1, lat2, lng2) => {
-    const R = 6371; // Radius bumi dalam km
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lng2 - lng1) * Math.PI / 180;
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
-  };
+  // Fungsi untuk menghitung jarak antara dua titik (Haversine formula) - DALAM METER
+const calculateDistance = (lat1, lng1, lat2, lng2) => {
+  const R = 6371000; // Ubah dari 6371 km menjadi 6371000 meter
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lng2 - lng1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c; // Sekarang mengembalikan jarak dalam meter
+};
 
   // Fungsi untuk membuat garis route antara dua titik
   const createRouteLine = (startLat, startLng, endLat, endLng, color, distance) => {
     const L = leafletRef.current;
     if (!L) return null;
     
-    // Buat garis dengan panah (menggunakan polyline decorator)
     const routeLine = L.polyline(
       [[startLat, startLng], [endLat, endLng]],
       {
@@ -294,14 +329,13 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     const midLat = (startLat + endLat) / 2;
     const midLng = (startLng + endLng) / 2;
     
-    // Hitung sudut untuk rotasi label (opsional)
     const angle = Math.atan2(endLat - startLat, endLng - startLng) * 180 / Math.PI;
     
     const labelDiv = L.divIcon({
       className: 'distance-label',
       html: `
         <div class="distance-label-content" style="transform: rotate(${angle}deg);">
-          <div class="distance-value">${distance.toFixed(2)} km</div>
+          <div class="distance-value">${distance.toFixed(2)} meter</div>
           <div class="distance-name">${nama || ''}</div>
         </div>
       `,
@@ -369,34 +403,26 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     });
 
     if (filteredData.length === 0) {
-      // Jika tidak ada data, tampilkan marker default
       const defaultIcon = L.divIcon({
         className: 'custom-marker',
-        html: `
-          <div class="marker-pin bg-gray-400">
-            <span class="marker-text">📍</span>
-          </div>
-        `,
+        html: `<div class="marker-pin bg-gray-400"><span class="marker-text">📍</span></div>`,
         iconSize: [30, 30],
         iconAnchor: [15, 30],
         popupAnchor: [0, -30]
       });
 
-      L.marker([-7.919021, 113.820801], { icon: defaultIcon })
+      L.marker([-7.802360, 113.976820], { icon: defaultIcon })
         .bindPopup('Pusat Wilayah Prajekan')
         .addTo(markerLayerRef.current);
       
       return;
     }
 
-    // Group data berdasarkan user untuk membuat route
     const groupedByUser = groupPresensiByUser(filteredData);
     
-    // Hitung statistik jarak
     let totalJarak = 0;
     let jumlahRoute = 0;
     
-    // Buat route lines
     if (showRoutes) {
       groupedByUser.forEach(userData => {
         if (userData.masuk && userData.pulang) {
@@ -408,10 +434,9 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           totalJarak += distance;
           jumlahRoute++;
           
-          // Pilih warna berdasarkan jarak
-          let routeColor = '#10b981'; // Hijau untuk jarak dekat (< 5km)
-          if (distance > 10) routeColor = '#ef4444'; // Merah untuk jarak jauh (> 10km)
-          else if (distance > 5) routeColor = '#f59e0b'; // Kuning untuk jarak sedang (5-10km)
+          let routeColor = '#10b981';
+          if (distance > 10) routeColor = '#ef4444';
+          else if (distance > 5) routeColor = '#f59e0b';
           
           const routeLine = createRouteLine(
             userData.masuk.lat, userData.masuk.lng,
@@ -423,14 +448,12 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           if (routeLine) {
             routeLine.addTo(routeLayerRef.current);
             
-            // Tambahkan tooltip untuk menampilkan jarak saat hover
-            routeLine.bindTooltip(`${userData.nama}: ${distance.toFixed(2)} km`, {
+            routeLine.bindTooltip(`${userData.nama}: ${distance.toFixed(2)} meter`, {
               permanent: false,
               direction: 'center',
               className: 'route-tooltip'
             });
             
-            // Tambahkan label jarak di tengah route
             if (showDistanceLabels) {
               const label = createDistanceLabel(
                 userData.masuk.lat, userData.masuk.lng,
@@ -447,14 +470,12 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
       });
     }
     
-    // Update statistik jarak
     setStats(prev => ({
       ...prev,
       totalJarakTempuh: totalJarak,
       rataRataJarak: jumlahRoute > 0 ? totalJarak / jumlahRoute : 0
     }));
 
-    // Buat marker untuk setiap data
     filteredData.forEach(item => {
       if (!item.lat || !item.lng) return;
 
@@ -462,17 +483,12 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
       
       const customIcon = L.divIcon({
         className: 'custom-marker',
-        html: `
-          <div class="marker-pin ${markerColor}">
-            <span class="marker-text">${item.jenis === 'masuk' ? 'M' : 'P'}</span>
-          </div>
-        `,
+        html: `<div class="marker-pin ${markerColor}"><span class="marker-text">${item.jenis === 'masuk' ? 'M' : 'P'}</span></div>`,
         iconSize: [30, 30],
         iconAnchor: [15, 30],
         popupAnchor: [0, -30]
       });
 
-      // Cari pasangan untuk menampilkan info jarak
       const pair = groupedByUser.find(u => 
         (u.masuk?.id === item.id || u.pulang?.id === item.id)
       );
@@ -489,7 +505,7 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
               <span>📏</span>
               <div>
                 <div style="font-weight: 600;">Jarak Tempuh</div>
-                <div>${distance.toFixed(2)} km</div>
+                <div>${distance.toFixed(2)} meter</div>
               </div>
             </div>
           </div>
@@ -541,7 +557,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
       markerLayerRef.current.addLayer(marker);
     });
 
-    // Adjust bounds ke semua marker dan route
     const allPoints = [...filteredData.map(p => [p.lat, p.lng])];
     if (showRoutes && groupedByUser.length > 0) {
       groupedByUser.forEach(user => {
@@ -554,12 +569,11 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     
     if (allPoints.length > 0) {
       const bounds = L.latLngBounds(allPoints);
-      map.flyToBounds(bounds, { padding: [50, 50] });
+      map.fitBounds(bounds, { padding: [50, 50] });
     }
 
   }, [presensiList, searchTerm, filterWilayah, isMapReady, showRoutes, routeOpacity, showDistanceLabels]);
 
-  // Helper functions
   const getMarkerColor = (item) => {
     if (item.jenis === 'masuk') {
       return item.status === 'Terlambat' ? 'bg-yellow-500' : 'bg-blue-500';
@@ -636,6 +650,8 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
   const handleRefresh = () => {
     if (filterTanggal) {
       fetchPresensiData(filterTanggal);
+      // Refresh map
+      setMapKey(prev => prev + 1);
     }
   };
 
@@ -685,7 +701,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
       return;
     }
     
-    // Filter data yang memiliki lokasi
     const dataWithLocation = presensiList.filter(p => p.lat && p.lng);
     if (dataWithLocation.length > 0) {
       const bounds = L.latLngBounds(dataWithLocation.map(p => [p.lat, p.lng]));
@@ -701,7 +716,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     setSearchTerm('');
   };
 
-  // Filter untuk sidebar
   const filteredPresensiForSidebar = allPresensiData.filter(item => {
     const matchesSearch = searchTerm === '' || 
       item.nama?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -712,7 +726,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
     return matchesSearch && matchesWilayah;
   });
 
-  // Filter untuk stats berdasarkan wilayah yang dipilih
   const filteredStats = {
     total: filteredPresensiForSidebar.length,
     denganLokasiMasuk: filteredPresensiForSidebar.filter(p => 
@@ -803,7 +816,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
             </button>
           </div>
 
-          {/* Info Statistik dengan Filter Wilayah */}
           <div className="flex items-center gap-4 ml-auto text-sm">
             <span className="flex items-center gap-1">
               <UserCheck size={14} />
@@ -958,15 +970,15 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
                 </div>
                 <div className="flex items-center gap-1 ml-2">
                   <div className="w-6 h-0.5 bg-red-500" style={{ borderTop: '2px dashed #ef4444' }}></div>
-                  <span>Route (&gt;10km)</span>
+                  <span>Route (&gt;100meter)</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <div className="w-6 h-0.5 bg-yellow-500" style={{ borderTop: '2px dashed #f59e0b' }}></div>
-                  <span>Route (5-10km)</span>
+                  <span>Route (500-1000meter)</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <div className="w-6 h-0.5 bg-green-500" style={{ borderTop: '2px dashed #10b981' }}></div>
-                  <span>Route (&lt;5km)</span>
+                  <span>Route (&lt;500meter)</span>
                 </div>
               </div>
             </div>
@@ -1023,7 +1035,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
                 </div>
               )}
               
-              {/* Statistik Jarak */}
               {stats.totalJarakTempuh > 0 && (
                 <div className="mt-3 pt-2 border-t border-gray-100">
                   <div className="text-xs text-gray-500 space-y-1">
@@ -1066,7 +1077,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
                     const hasLocation = (item.latitude_masuk && item.longitude_masuk) || 
                                        (item.latitude_pulang && item.longitude_pulang);
                     
-                    // Hitung jarak jika ada kedua lokasi
                     let jarakTempuh = null;
                     if (item.latitude_masuk && item.longitude_masuk && 
                         item.latitude_pulang && item.longitude_pulang) {
@@ -1165,107 +1175,111 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
             </div>
           </div>
 
-          {/* Map Area */}
-          <div className="flex-1 bg-white rounded-xl shadow-lg overflow-hidden relative h-[650px] border border-gray-200">
-            {/* Map Controls */}
-            <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-              <button
-                onClick={handleLocateUser}
-                className="w-10 h-10 bg-white rounded-lg shadow-lg flex items-center justify-center hover:bg-gray-50 transition-colors"
-                title="Lokasi Saya"
-              >
-                <Navigation size={20} className="text-blue-600" />
-              </button>
-              <button
-                onClick={resetView}
-                className="w-10 h-10 bg-white rounded-lg shadow-lg flex items-center justify-center hover:bg-gray-50 transition-colors"
-                title="Reset View"
-              >
-                <Home size={20} className="text-gray-600" />
-              </button>
-            </div>
-
-            {/* Info Panel Atas */}
-            <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-3">
-              <p className="text-sm font-medium text-gray-700">
-                {presensiList.filter(item => {
-                  const matchesSearch = searchTerm === '' || 
-                    item.nama?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    item.jabatan?.toLowerCase().includes(searchTerm.toLowerCase());
-                  const matchesWilayah = filterWilayah === '' || item.wilayah_penugasan === filterWilayah;
-                  return matchesSearch && matchesWilayah;
-                }).length} Lokasi Ditampilkan
-              </p>
-              {filterWilayah && (
-                <p className="text-xs text-blue-600 mt-1">
-                  Filter: {filterWilayah}
-                </p>
-              )}
-              {searchTerm && (
-                <p className="text-xs text-gray-500 mt-1">
-                  Pencarian: "{searchTerm}"
-                </p>
-              )}
-              {showRoutes && stats.totalJarakTempuh > 0 && (
-                <p className="text-xs text-green-600 mt-1">
-                  🛣️ Total Route: {stats.totalJarakTempuh.toFixed(1)} km
-                </p>
-              )}
-            </div>
-
-            {/* Map Container */}
-            <div ref={mapRef} className="w-full h-full" />
-
-            {/* Selected Item Info */}
-            {selectedPresensi && (
-              <div className="absolute bottom-4 left-4 right-4 lg:left-auto lg:right-4 lg:w-80 bg-white rounded-lg shadow-xl p-4 border border-gray-200">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold
-                      ${selectedPresensi.jenis === 'masuk' ? 'bg-blue-500' : 'bg-green-500'}`}>
-                      {selectedPresensi.jenis === 'masuk' ? 'M' : 'P'}
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-gray-800">{selectedPresensi.nama}</h3>
-                      <p className="text-xs text-gray-500">{selectedPresensi.jabatan}</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setSelectedPresensi(null)}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-                
-                <div className="space-y-1 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Waktu:</span>
-                    <span className="font-medium">
-                      {new Date(selectedPresensi.tanggal).toLocaleDateString('id-ID')} {selectedPresensi.jam?.substring(0,5) || '-'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Wilayah:</span>
-                    <span>{selectedPresensi.wilayah_penugasan}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Status:</span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(selectedPresensi.status)}`}>
-                      {getStatusText(selectedPresensi)}
-                    </span>
-                  </div>
-                  <div className="text-gray-400 pt-2 mt-2 border-t border-gray-100">
-                    <div>ID Presensi: {selectedPresensi.presensi_id}</div>
-                  </div>
-                </div>
+          {/* Map Area - PERBAIKAN UTAMA: tambahkan style height yang pasti */}
+          <div className="flex-1 bg-white rounded-xl shadow-lg overflow-hidden relative border border-gray-200">
+            <div className="relative w-full" style={{ height: '650px' }}>
+              {/* Map Controls */}
+              <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+                <button
+                  onClick={handleLocateUser}
+                  className="w-10 h-10 bg-white rounded-lg shadow-lg flex items-center justify-center hover:bg-gray-50 transition-colors"
+                  title="Lokasi Saya"
+                >
+                  <Navigation size={20} className="text-blue-600" />
+                </button>
+                <button
+                  onClick={resetView}
+                  className="w-10 h-10 bg-white rounded-lg shadow-lg flex items-center justify-center hover:bg-gray-50 transition-colors"
+                  title="Reset View"
+                >
+                  <Home size={20} className="text-gray-600" />
+                </button>
               </div>
-            )}
+
+              {/* Info Panel Atas */}
+              <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-3">
+                <p className="text-sm font-medium text-gray-700">
+                  {presensiList.filter(item => {
+                    const matchesSearch = searchTerm === '' || 
+                      item.nama?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                      item.jabatan?.toLowerCase().includes(searchTerm.toLowerCase());
+                    const matchesWilayah = filterWilayah === '' || item.wilayah_penugasan === filterWilayah;
+                    return matchesSearch && matchesWilayah;
+                  }).length} Lokasi Ditampilkan
+                </p>
+                {filterWilayah && (
+                  <p className="text-xs text-blue-600 mt-1">
+                    Filter: {filterWilayah}
+                  </p>
+                )}
+                {searchTerm && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Pencarian: "{searchTerm}"
+                  </p>
+                )}
+                {showRoutes && stats.totalJarakTempuh > 0 && (
+                  <p className="text-xs text-green-600 mt-1">
+                    🛣️ Total Route: {stats.totalJarakTempuh.toFixed(1)} km
+                  </p>
+                )}
+              </div>
+
+              {/* Map Container - pastikan ref terpasang dengan benar */}
+              <div 
+                ref={mapRef} 
+                style={{ width: '100%', height: '100%', minHeight: '500px' }}
+              />
+
+              {/* Selected Item Info */}
+              {selectedPresensi && (
+                <div className="absolute bottom-4 left-4 right-4 lg:left-auto lg:right-4 lg:w-80 bg-white rounded-lg shadow-xl p-4 border border-gray-200">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold
+                        ${selectedPresensi.jenis === 'masuk' ? 'bg-blue-500' : 'bg-green-500'}`}>
+                        {selectedPresensi.jenis === 'masuk' ? 'M' : 'P'}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-800">{selectedPresensi.nama}</h3>
+                        <p className="text-xs text-gray-500">{selectedPresensi.jabatan}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setSelectedPresensi(null)}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  
+                  <div className="space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Waktu:</span>
+                      <span className="font-medium">
+                        {new Date(selectedPresensi.tanggal).toLocaleDateString('id-ID')} {selectedPresensi.jam?.substring(0,5) || '-'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Wilayah:</span>
+                      <span>{selectedPresensi.wilayah_penugasan}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Status:</span>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(selectedPresensi.status)}`}>
+                        {getStatusText(selectedPresensi)}
+                      </span>
+                    </div>
+                    <div className="text-gray-400 pt-2 mt-2 border-t border-gray-100">
+                      <div>ID Presensi: {selectedPresensi.presensi_id}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Custom Styles */}
       <style jsx global>{`
         .custom-marker {
           background: transparent;
@@ -1294,7 +1308,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           font-size: 12px;
         }
         
-        /* Style untuk route line */
         .route-line {
           stroke-linecap: round;
           animation: dash 20s linear infinite;
@@ -1306,7 +1319,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           }
         }
         
-        /* Style untuk distance label */
         .distance-label {
           background: transparent !important;
           border: none !important;
@@ -1337,7 +1349,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           margin-top: 2px;
         }
         
-        /* Style untuk route tooltip */
         .route-tooltip {
           background: rgba(0, 0, 0, 0.8) !important;
           color: white !important;
@@ -1352,7 +1363,6 @@ export function MapPresensiTab({ selectedDate, onDateChange }) {
           border-top-color: rgba(0, 0, 0, 0.8) !important;
         }
         
-        /* Animasi untuk marker */
         .marker-pin {
           transition: transform 0.2s ease;
         }

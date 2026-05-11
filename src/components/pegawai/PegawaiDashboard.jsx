@@ -16,15 +16,14 @@ import { useRouter } from "next/navigation";
 // Components
 import UserHeader from "@/components/pegawai/dashboard/UserHeader";
 import PresenceCamera from "@/components/pegawai/dashboard/PresenceCamera";
-import LocationInfo from "@/components/pegawai/dashboard/LocationInfo";
 import ActionButton from "@/components/pegawai/dashboard/ActionButton";
 import StatusBadge from "@/components/pegawai/dashboard/StatusBadge";
 import BottomNavigation from "@/components/pegawai/dashboard/BottomNavigation";
+import { LocationCheckModal } from "@/components/pegawai/dashboard/LocationCheckModal";
 
 // Hooks
 import { useUser } from "@/components/pegawai/dashboard/hooks/useUser";
 import { usePresensi } from "@/components/pegawai/dashboard/hooks/usePresensi";
-import { useLocation } from "@/components/pegawai/dashboard/hooks/useLocation";
 
 // Utils
 import { formatDate, formatTime } from "@/components/pegawai/dashboard/utils/date";
@@ -34,20 +33,22 @@ export default function PresensiPage() {
   
   // Custom hooks
   const { user, loading: loadingUser } = useUser();
-  const { presensiHariIni, submitPresensi, getStatusKehadiran, refreshPresensi } = usePresensi(user);
-  const { coords, alamat, status: lokasiStatus, ambilLokasi } = useLocation();
+  const { 
+    presensiHariIni, 
+    penugasanAktif, 
+    submitPresensi, 
+    getStatusKehadiran, 
+    refreshPresensi 
+  } = usePresensi(user);
   
   // Local state
   const [currentTime, setCurrentTime] = useState("");
+  const [showLocationModal, setShowLocationModal] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [currentType, setCurrentType] = useState(null);
+  const [verifiedLocation, setVerifiedLocation] = useState(null);
   const [foto, setFoto] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [locationData, setLocationData] = useState({
-    coords: null,
-    alamat: [],
-    status: "Mengambil lokasi..."
-  });
 
   // Waktu realtime
   useEffect(() => {
@@ -65,42 +66,18 @@ export default function PresensiPage() {
     }
     
     setCurrentType(type);
-    setFoto(null);
+    setVerifiedLocation(null);
+    setShowLocationModal(true);
+  };
+
+  const handleLocationValid = (location) => {
+    setVerifiedLocation(location);
+    setShowLocationModal(false);
     setShowCamera(true);
-    setLocationData({
-      coords: null,
-      alamat: [],
-      status: "Mengambil lokasi..."
-    });
-    ambilLokasi();
   };
 
   const handleCapture = (capturedFoto) => {
     setFoto(capturedFoto);
-  };
-
-  const handleLocationChange = (location) => {
-    if (location) {
-      setLocationData(prev => ({
-        ...prev,
-        coords: location,
-        status: "Lokasi berhasil diambil"
-      }));
-    }
-  };
-
-  const handleAlamatChange = (alamatArray) => {
-    setLocationData(prev => ({
-      ...prev,
-      alamat: alamatArray
-    }));
-  };
-
-  const handleStatusChange = (statusText) => {
-    setLocationData(prev => ({
-      ...prev,
-      status: statusText
-    }));
   };
 
   const handleSubmit = async () => {
@@ -109,8 +86,8 @@ export default function PresensiPage() {
       return;
     }
 
-    if (!locationData.coords) {
-      alert("Lokasi belum tersedia!");
+    if (!verifiedLocation) {
+      alert("Lokasi belum diverifikasi!");
       return;
     }
 
@@ -123,8 +100,8 @@ export default function PresensiPage() {
     try {
       const payload = {
         [`foto_${currentType}`]: foto,
-        [`latitude_${currentType}`]: locationData.coords.lat,
-        [`longitude_${currentType}`]: locationData.coords.lon,
+        [`latitude_${currentType}`]: verifiedLocation.lat,
+        [`longitude_${currentType}`]: verifiedLocation.lon,
       };
 
       const result = await submitPresensi(currentType, payload);
@@ -133,11 +110,7 @@ export default function PresensiPage() {
         alert(`Absen ${currentType === "masuk" ? "masuk" : "pulang"} berhasil`);
         setShowCamera(false);
         setFoto(null);
-        setLocationData({
-          coords: null,
-          alamat: [],
-          status: "Mengambil lokasi..."
-        });
+        setVerifiedLocation(null);
         await refreshPresensi();
       } else {
         alert(`Gagal absen: ${result.error}`);
@@ -154,11 +127,7 @@ export default function PresensiPage() {
     setShowCamera(false);
     setFoto(null);
     setCurrentType(null);
-    setLocationData({
-      coords: null,
-      alamat: [],
-      status: "Mengambil lokasi..."
-    });
+    setVerifiedLocation(null);
   };
 
   // Loading state
@@ -173,7 +142,6 @@ export default function PresensiPage() {
     );
   }
 
-  // Redirect if no user
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -197,7 +165,7 @@ export default function PresensiPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col items-center font-sans relative pb-20">
       <UserHeader user={user} />
 
-      {/* Card Presensi Modern */}
+      {/* Card Presensi */}
       <div className="bg-white shadow-lg rounded-xl p-6 w-[90%] absolute top-36 border border-slate-200">
         <div className="text-center mb-4">
           <h3 className="text-slate-700 font-semibold text-lg">{today}</h3>
@@ -257,7 +225,7 @@ export default function PresensiPage() {
           <ActionButton
             onClick={() => router.push("/pegawai/pekerjaanharian")}
             icon={<BookOpen className="w-5 h-5" />}
-            label="Laporan Kinerja Harian"
+            label="Laporan Kerja Harian"
             color="from-teal-500 to-teal-600"
           />
           <ActionButton
@@ -308,12 +276,19 @@ export default function PresensiPage() {
 
       <BottomNavigation />
 
-      {/* Camera Modal dengan integrasi maps */}
+      {/* Location Check Modal - Info Penugasan ada di dalam modal ini */}
+      <LocationCheckModal
+        isOpen={showLocationModal}
+        onClose={() => setShowLocationModal(false)}
+        onLocationValid={handleLocationValid}
+        penugasan={penugasanAktif}
+        type={currentType}
+      />
+
+      {/* Camera Modal */}
       {showCamera && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md relative max-h-[90vh] overflow-y-auto">
-            
-            {/* Presence Camera Component */}
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md relative">
             <PresenceCamera
               isOpen={showCamera}
               onCapture={handleCapture}
@@ -322,55 +297,18 @@ export default function PresensiPage() {
               isSubmitting={isSubmitting}
               locationData={{
                 user: user,
-                alamat: locationData.alamat,
-                status: locationData.status,
-                coords: locationData.coords
+                coords: verifiedLocation
               }}
             />
             
-            {/* Separator */}
-            <div className="px-6 py-2">
-              <div className="border-t border-slate-200"></div>
-            </div>
-            
-            {/* Location Info */}
-            <div className="px-6 pb-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-1">
-                  <MapPin size={16} className="text-blue-500" />
-                  Detail Lokasi GPS
-                </h4>
-              </div>
-
-              {/* LocationInfo Component */}
-              <LocationInfo 
-                onLocationChange={handleLocationChange}
-                onAlamatChange={handleAlamatChange}
-                onStatusChange={handleStatusChange}
-              />
-
-             
-            </div>
-            
-            {/* Tombol Submit */}
-            {foto && locationData.coords && (
+            {foto && verifiedLocation && (
               <div className="px-6 pb-6">
                 <button
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="w-full px-4 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 text-sm font-medium shadow-md transition-all disabled:from-slate-400 disabled:to-slate-500 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full px-4 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg text-sm font-medium shadow-md transition-all disabled:from-slate-400 disabled:to-slate-500"
                 >
-                  {isSubmitting ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      Memproses...
-                    </>
-                  ) : (
-                    <>
-                      <MapPin size={16} />
-                      Konfirmasi {currentType === "masuk" ? "Check In" : "Check Out"}
-                    </>
-                  )}
+                  {isSubmitting ? "Memproses..." : `Konfirmasi ${currentType === "masuk" ? "Check In" : "Check Out"}`}
                 </button>
               </div>
             )}

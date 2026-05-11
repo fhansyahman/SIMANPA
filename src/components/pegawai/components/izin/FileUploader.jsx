@@ -35,7 +35,7 @@ export function FileUploader({
           Klik untuk upload file
         </p>
         <p className="text-gray-500 text-xs mb-4">
-          PDF, JPG, PNG (Maks. 5MB)
+          PDF (Maks. 5MB)
         </p>
         <button
           type="button"

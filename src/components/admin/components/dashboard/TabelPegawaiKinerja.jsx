@@ -31,15 +31,14 @@ export function TabelPegawaiKinerja({ chartData, onExport }) {
               <th className="py-3 px-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Wilayah</th>
               <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Total KR</th>
               <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Total KN</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Target KR</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Target KN</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Pencapaian KR</th>
-              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Pencapaian KN</th>
+              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Total Panjang</th>
+              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Target Bulanan</th>
+              <th className="py-3 px-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Pencapaian</th>
               <th className="py-3 px-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {chartData.labels.map((label, index) => {
+            {chartData.labels?.map((label, index) => {
               const pegawaiData = chartData.pegawaiData[label];
               return (
                 <tr key={index} className="hover:bg-gray-50 transition-colors">
@@ -47,64 +46,53 @@ export function TabelPegawaiKinerja({ chartData, onExport }) {
                     <p className="font-medium text-gray-900">{label}</p>
                   </td>
                   <td className="py-3 px-4">
-                    <p className="text-sm text-gray-600">{pegawaiData?.data?.wilayah_penugasan || '-'}</p>
+                    <p className="text-sm text-gray-600">{pegawaiData?.wilayah || '-'}</p>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <span className="font-semibold text-emerald-600">
-                      {formatNumber(chartData.totalKR[index] || 0)}
+                      {formatNumber(pegawaiData?.total_kr || 0)}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <span className="font-semibold text-purple-600">
-                      {formatNumber(chartData.totalKN[index] || 0)}
+                      {formatNumber(pegawaiData?.total_kn || 0)}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    <span className="font-semibold text-blue-600">
+                      {formatNumber(pegawaiData?.total_panjang || 0)}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right text-gray-600">
-                    {formatNumber(chartData.targetKR[index] || 0)}
-                  </td>
-                  <td className="py-3 px-4 text-right text-gray-600">
-                    {formatNumber(chartData.targetKN[index] || 0)}
+                    {formatNumber(pegawaiData?.target_bulanan || 0)}
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <span className="font-medium text-gray-900">
-                        {chartData.pencapaianKR?.[index]?.toFixed(1) || 0}%
+                      <span className={`font-medium ${
+                        (pegawaiData?.pencapaian || 0) >= 100 ? 'text-emerald-600' :
+                        (pegawaiData?.pencapaian || 0) >= 80 ? 'text-green-600' :
+                        (pegawaiData?.pencapaian || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                      }`}>
+                        {(pegawaiData?.pencapaian || 0).toFixed(1)}%
                       </span>
                       <div className="w-16 bg-gray-200 rounded-full h-1.5">
                         <div 
                           className={`h-1.5 rounded-full ${
-                            chartData.pencapaianKR?.[index] >= 100 ? 'bg-emerald-500' :
-                            chartData.pencapaianKR?.[index] >= 80 ? 'bg-green-500' :
-                            chartData.pencapaianKR?.[index] >= 60 ? 'bg-yellow-500' : 'bg-red-500'
+                            (pegawaiData?.pencapaian || 0) >= 100 ? 'bg-emerald-500' :
+                            (pegawaiData?.pencapaian || 0) >= 80 ? 'bg-green-500' :
+                            (pegawaiData?.pencapaian || 0) >= 60 ? 'bg-yellow-500' : 'bg-red-500'
                           }`}
-                          style={{ width: `${Math.min(chartData.pencapaianKR?.[index] || 0, 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <span className="font-medium text-gray-900">
-                        {chartData.pencapaianKN?.[index]?.toFixed(1) || 0}%
-                      </span>
-                      <div className="w-16 bg-gray-200 rounded-full h-1.5">
-                        <div 
-                          className={`h-1.5 rounded-full ${
-                            chartData.pencapaianKN?.[index] >= 100 ? 'bg-emerald-500' :
-                            chartData.pencapaianKN?.[index] >= 80 ? 'bg-green-500' :
-                            chartData.pencapaianKN?.[index] >= 60 ? 'bg-yellow-500' : 'bg-red-500'
-                          }`}
-                          style={{ width: `${Math.min(chartData.pencapaianKN?.[index] || 0, 100)}%` }}
+                          style={{ width: `${Math.min(pegawaiData?.pencapaian || 0, 100)}%` }}
                         />
                       </div>
                     </div>
                   </td>
                   <td className="py-3 px-4 text-center">
                     <div className={`px-2 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1 ${
-                      getStatusColorKinerja(chartData.status?.[index])
+                      getStatusColorKinerja(pegawaiData?.status)
                     }`}>
-                      {getStatusIconKinerja(chartData.status?.[index])}
-                      {getStatusLabelKinerja(chartData.status?.[index])}
+                      {getStatusIconKinerja(pegawaiData?.status)}
+                      {getStatusLabelKinerja(pegawaiData?.status)}
                     </div>
                   </td>
                 </tr>

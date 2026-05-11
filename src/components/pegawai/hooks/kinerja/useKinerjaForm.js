@@ -6,16 +6,16 @@ import { kinerjaAPI } from "@/lib/api";
 
 export function useKinerjaForm(editData, onSuccess) {
   const [form, setForm] = useState({
-    tanggal: new Date().toISOString().split('T')[0],
-    ruas_jalan: "",
-    kegiatan: "",
-    panjang_kr: "",
-    panjang_kn: "",
-    sket_image: "",
-    foto_0: "",
-    foto_50: "",
-    foto_100: ""
-  });
+  tanggal: new Date().toISOString().split('T')[0],
+  ruas_jalan: "",
+  kegiatan: "",
+  panjang_kr: 0,        // ← Ubah dari "" menjadi 0
+  panjang_kn: 0,        // ← Ubah dari "" menjadi 0
+  sket_image: "",
+  foto_0: "",
+  foto_50: "",
+  foto_100: ""
+});
   const [preview, setPreview] = useState({
     foto_0: null,
     foto_50: null,
@@ -98,9 +98,14 @@ export function useKinerjaForm(editData, onSuccess) {
   }, [editData]);
 
   const handleChange = useCallback((e) => {
-    const { name, value } = e.target;
+  const { name, value } = e.target;
+  // Jika field adalah panjang_kr atau panjang_kn dan value kosong, set ke 0
+  if ((name === 'panjang_kr' || name === 'panjang_kn') && value === '') {
+    setForm(prev => ({ ...prev, [name]: 0 }));
+  } else {
     setForm(prev => ({ ...prev, [name]: value }));
-  }, []);
+  }
+}, []);
 
   // hooks/kinerja/useKinerjaForm.js - Update handleFileChange function
 
@@ -153,33 +158,33 @@ const handleFileChange = useCallback((e, setSketImage) => {
   }, []);
 
   const resetForm = useCallback(() => {
-    setForm({
-      tanggal: new Date().toISOString().split('T')[0],
-      ruas_jalan: "",
-      kegiatan: "",
-      panjang_kr: "",
-      panjang_kn: "",
-      sket_image: "",
-      foto_0: "",
-      foto_50: "",
-      foto_100: ""
-    });
-    setPreview({ 
-      foto_0: null, 
-      foto_50: null, 
-      foto_100: null 
-    });
-    setError("");
-    
-    // Reset tracking
-    initializedRef.current = false;
-    prevEditIdRef.current = null;
+  setForm({
+    tanggal: new Date().toISOString().split('T')[0],
+    ruas_jalan: "",
+    kegiatan: "",
+    panjang_kr: 0,      // ← Ubah dari "" menjadi 0
+    panjang_kn: 0,      // ← Ubah dari "" menjadi 0
+    sket_image: "",
+    foto_0: "",
+    foto_50: "",
+    foto_100: ""
+  });
+  setPreview({ 
+    foto_0: null, 
+    foto_50: null, 
+    foto_100: null 
+  });
+  setError("");
+  
+  // Reset tracking
+  initializedRef.current = false;
+  prevEditIdRef.current = null;
 
-    const fileInputs = document.querySelectorAll('input[type="file"]');
-    fileInputs.forEach(input => {
-      input.value = '';
-    });
-  }, []);
+  const fileInputs = document.querySelectorAll('input[type="file"]');
+  fileInputs.forEach(input => {
+    input.value = '';
+  });
+}, []);
 
   // Helper function to check if image is from camera (base64)
   const isBase64Image = (str) => {

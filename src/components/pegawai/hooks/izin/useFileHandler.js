@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 
 export function useFileHandler() {
-  // MODIFIKASI: Khusus untuk menangani PDF
+  // MODIFIKASI: Khusus untuk menangani PDF - TIDAK PERLU API URL
   const handleViewDocument = useCallback((dokumenPendukung) => {
     if (!dokumenPendukung) {
       alert('Tidak ada dokumen pendukung');
@@ -11,10 +11,10 @@ export function useFileHandler() {
     }
 
     try {
-      // Handle file dari server (path)
+      // Handle file dari server (path) - PAKAI PROXY
       if (!dokumenPendukung.startsWith('data:') && !dokumenPendukung.startsWith('http')) {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://sikopnas.web.id';
-        const fileUrl = `${apiUrl}/uploads/izin/${dokumenPendukung}`;
+        // ✅ PERBAIKAN: Pake proxy, bukan langsung ke backend
+        const fileUrl = `/api/uploads/izin/${dokumenPendukung}`;
         window.open(fileUrl, '_blank');
         return;
       }
@@ -108,8 +108,8 @@ export function useFileHandler() {
         link.click();
         document.body.removeChild(link);
       } else if (!dokumenPendukung.startsWith('http')) {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://sikopnas.web.id';
-        const fileUrl = `${apiUrl}/uploads/izin/${dokumenPendukung}`;
+        // ✅ PERBAIKAN: Pake proxy
+        const fileUrl = `/api/uploads/izin/${dokumenPendukung}`;
         window.open(fileUrl, '_blank');
       } else {
         window.open(dokumenPendukung, '_blank');
@@ -124,6 +124,6 @@ export function useFileHandler() {
     handleViewDocument,
     getFileName,
     formatFileSize,
-    downloadPDF // Ekspor fungsi baru
+    downloadPDF
   };
 }

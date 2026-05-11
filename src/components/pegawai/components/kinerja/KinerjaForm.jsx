@@ -112,6 +112,7 @@ export function KinerjaForm({ editData, onSuccess, onCancel, locationData, userN
               name="tanggal"
               value={form.tanggal}
               onChange={handleChange}
+              readOnly
               className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
               required
             />
@@ -157,50 +158,49 @@ export function KinerjaForm({ editData, onSuccess, onCancel, locationData, userN
         </div>
 
         {/* Panjang Pekerjaan */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Panjang KR (meter) *
-            </label>
-            <div className="relative">
-              <input
-                type="number"
-                name="panjang_kr"
-                value={form.panjang_kr}
-                onChange={handleChange}
-                placeholder="0"
-                step="0.01"
-                min="0"
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors pl-10"
-                required
-              />
-              <Ruler className="absolute left-3 top-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
-            </div>
-            <p className="text-xs text-slate-400 mt-1">Panjang Kerusakan Ringan (KR)</p>
-          </div>
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <div>
+    <label className="block text-sm font-medium text-slate-700 mb-2">
+      Panjang Kiri Jalan (meter) *
+    </label>
+    <div className="relative">
+      <input
+        type="number"
+        name="panjang_kr"
+        value={form.panjang_kr}
+        onChange={handleChange}
+        placeholder="0"
+        step="0.01"
+        min="0"
+        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors pl-10"
+        // required  ← HAPUS baris ini
+      />
+      <Ruler className="absolute left-3 top-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
+    </div>
+    <p className="text-xs text-slate-400 mt-1">Panjang Kerusakan Ringan (KR) - Isi 0 jika tidak ada</p>
+  </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Panjang KN (meter) *
-            </label>
-            <div className="relative">
-              <input
-                type="number"
-                name="panjang_kn"
-                value={form.panjang_kn}
-                onChange={handleChange}
-                placeholder="0"
-                step="0.01"
-                min="0"
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors pl-10"
-                required
-              />
-              <Ruler className="absolute left-3 top-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
-            </div>
-            <p className="text-xs text-slate-400 mt-1">Panjang Kerusakan Berat (KN)</p>
-          </div>
-        </div>
-
+  <div>
+    <label className="block text-sm font-medium text-slate-700 mb-2">
+      Panjang Kanan Jalan (meter) *
+    </label>
+    <div className="relative">
+      <input
+        type="number"
+        name="panjang_kn"
+        value={form.panjang_kn}
+        onChange={handleChange}
+        placeholder="0"
+        step="0.01"
+        min="0"
+        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors pl-10"
+        // required  ← HAPUS baris ini
+      />
+      <Ruler className="absolute left-3 top-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
+    </div>
+    <p className="text-xs text-slate-400 mt-1">Panjang Kerusakan Berat (KN) - Isi 0 jika tidak ada</p>
+  </div>
+</div>
         {/* Sket Jalan dengan Color Picker */}
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">

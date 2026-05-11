@@ -85,8 +85,7 @@ export default function PegawaiDashboardKinerjaPage() {
       total_kr: 0,
       total_kn: 0,
       total_panjang: 0,
-      target_kr_bulanan: 0,
-      target_kn_bulanan: 0,
+      target_bulanan: 0,
       pencapaian_kr: 0,
       pencapaian_kn: 0,
       pencapaian_total: 0,
@@ -110,8 +109,6 @@ export default function PegawaiDashboardKinerjaPage() {
     grafik_performa_harian: [],
     grafik_kehadiran: [],
     target_vs_realisasi: {
-      kr: { realisasi: 0, target: 0, persen: 0 },
-      kn: { realisasi: 0, target: 0, persen: 0 },
       total: { realisasi: 0, target: 0, persen: 0 }
     },
     detail_laporan_harian: [],
@@ -162,9 +159,9 @@ export default function PegawaiDashboardKinerjaPage() {
     let colorClass = "bg-gray-100 text-gray-600";
     
     if (type === "kinerja") {
-      if (value >= 100 || status === "Excellent! ") colorClass = "bg-green-100 text-green-700";
-      else if (value >= 80 || status === "Baik ") colorClass = "bg-blue-100 text-blue-700";
-      else if (value >= 60 || status === "Cukup ") colorClass = "bg-yellow-100 text-yellow-700";
+      if (value >= 100 || status === "Excellent! 🎉") colorClass = "bg-green-100 text-green-700";
+      else if (value >= 80 || status === "Baik 👍") colorClass = "bg-blue-100 text-blue-700";
+      else if (value >= 60 || status === "Cukup 📊") colorClass = "bg-yellow-100 text-yellow-700";
       else colorClass = "bg-orange-100 text-orange-700";
     } else if (type === "kehadiran") {
       if (status === "Sangat Baik" || value >= 90) colorClass = "bg-green-100 text-green-700";
@@ -240,13 +237,13 @@ export default function PegawaiDashboardKinerjaPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="w-full  bg-gradient-to-b from-slate-700 to-slate-600 text-white">
+      <div className="w-full bg-gradient-to-b from-slate-700 to-slate-600 text-white">
         <div className="max-w-6xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <button
                 onClick={() => router.push('/pegawai/dashboard')}
-                className="p-2 rounded-full hover:bg-blue-700 transition-colors"
+                className="p-2 rounded-full hover:bg-slate-600 transition-colors"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
@@ -255,7 +252,7 @@ export default function PegawaiDashboardKinerjaPage() {
                 <p className="text-slate-300 mt-1">Monitoring kinerja pribadi Anda</p>
               </div>
             </div>
-            <div className=" rounded-full p-3">
+            <div className="rounded-full p-3">
               <BarChart3 className="w-6 h-6" />
             </div>
           </div>
@@ -318,7 +315,7 @@ export default function PegawaiDashboardKinerjaPage() {
                       onChange={(e) => setPeriode({ ...periode, tahun: parseInt(e.target.value) })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     >
-                      {[2024, 2025, 2026].map(year => (
+                      {[2024, 2025, 2026, 2027, 2028].map(year => (
                         <option key={year} value={year}>{year}</option>
                       ))}
                     </select>
@@ -401,7 +398,7 @@ export default function PegawaiDashboardKinerjaPage() {
                 </div>
               </div>
 
-              {/* Statistik Cards */}
+              {/* Statistik Cards - TANPA TARGET KR/KN */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
                   <div className="flex items-center space-x-2 mb-2">
@@ -409,13 +406,7 @@ export default function PegawaiDashboardKinerjaPage() {
                     <span className="text-xs text-gray-500">Total KR</span>
                   </div>
                   <p className="text-2xl font-bold text-gray-800">{formatNumber(dashboardData.ringkasan_kinerja.total_kr)}m</p>
-                  <p className="text-xs text-gray-500">Target: {formatNumber(dashboardData.ringkasan_kinerja.target_kr_bulanan)}m</p>
-                  <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-green-500 h-full rounded-full transition-all"
-                      style={{ width: `${Math.min(100, dashboardData.ringkasan_kinerja.pencapaian_kr || 0)}%` }}
-                    />
-                  </div>
+                  <p className="text-xs text-gray-500">Realisasi KR</p>
                 </div>
                 
                 <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
@@ -424,13 +415,7 @@ export default function PegawaiDashboardKinerjaPage() {
                     <span className="text-xs text-gray-500">Total KN</span>
                   </div>
                   <p className="text-2xl font-bold text-gray-800">{formatNumber(dashboardData.ringkasan_kinerja.total_kn)}m</p>
-                  <p className="text-xs text-gray-500">Target: {formatNumber(dashboardData.ringkasan_kinerja.target_kn_bulanan)}m</p>
-                  <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-blue-500 h-full rounded-full transition-all"
-                      style={{ width: `${Math.min(100, dashboardData.ringkasan_kinerja.pencapaian_kn || 0)}%` }}
-                    />
-                  </div>
+                  <p className="text-xs text-gray-500">Realisasi KN</p>
                 </div>
               </div>
 
@@ -454,7 +439,7 @@ export default function PegawaiDashboardKinerjaPage() {
                     <p className="text-xs text-gray-500">Total (m)</p>
                   </div>
                 </div>
-                <p className="text-center text-xs text-gray-500 mt-3">Target harian: 50m KR + 50m KN</p>
+                <p className="text-center text-xs text-gray-500 mt-3">Target harian: 50m (Total KR+KN)</p>
               </div>
 
               {/* Grafik Performa Harian */}
@@ -512,64 +497,18 @@ export default function PegawaiDashboardKinerjaPage() {
                 </div>
               )}
 
-              {/* Target vs Realisasi */}
+              {/* Target vs Realisasi - HANYA TOTAL */}
               <div className="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
-                <h2 className="font-semibold text-gray-800 mb-4">Target vs Realisasi</h2>
-                <div className="space-y-4">
-                  <ProgressBar 
-                    value={dashboardData.target_vs_realisasi?.kr?.realisasi || 0}
-                    target={dashboardData.target_vs_realisasi?.kr?.target || 1}
-                    label="KR (Konstruksi)"
-                    color="green"
-                  />
-                  <ProgressBar 
-                    value={dashboardData.target_vs_realisasi?.kn?.realisasi || 0}
-                    target={dashboardData.target_vs_realisasi?.kn?.target || 1}
-                    label="KN (Pemeliharaan)"
-                    color="blue"
-                  />
-                  <ProgressBar 
-                    value={dashboardData.target_vs_realisasi?.total?.realisasi || 0}
-                    target={dashboardData.target_vs_realisasi?.total?.target || 1}
-                    label="Total Kinerja"
-                    color="purple"
-                  />
-                </div>
+                <h2 className="font-semibold text-gray-800 mb-4">Target vs Realisasi Total</h2>
+                <ProgressBar 
+                  value={dashboardData.target_vs_realisasi?.total?.realisasi || 0}
+                  target={dashboardData.ringkasan_kinerja.target_bulanan || 1}
+                  label="Total Kinerja (KR + KN)"
+                  color="purple"
+                />
               </div>
 
-              {/* Rekomendasi */}
-              {dashboardData.rekomendasi && dashboardData.rekomendasi.length > 0 && (
-  <div className="bg-amber-50 rounded-xl p-5 border border-amber-200">
-    <h3 className="font-semibold text-amber-800 mb-3 flex items-center space-x-2">
-      <TrendingUp className="w-5 h-5" />
-      <span>Rekomendasi Peningkatan</span>
-    </h3>
-    <div className="space-y-3">
-      {dashboardData.rekomendasi.map((rek, idx) => (
-        <div key={idx} className="flex items-start space-x-3">
-          {/* Icon dihilangkan - komentar atau hapus baris berikut */}
-          {/* <span className="text-xl">{rek.icon}</span> */}
-          <div className="flex-1">
-            <p className="text-sm text-amber-800">{rek.pesan}</p>
-            {rek.target && rek.target > 0 && (
-              <div className="mt-1">
-                <div className="w-full bg-amber-200 rounded-full h-1.5">
-                  <div 
-                    className="bg-amber-600 h-1.5 rounded-full"
-                    style={{ width: `${Math.min(100, ((rek.current || dashboardData.ringkasan_kinerja.pencapaian_total || 0) / rek.target) * 100)}%` }}
-                  />
-                </div>
-                <p className="text-xs text-amber-600 mt-0.5">
-                  {rek.current || dashboardData.ringkasan_kinerja.pencapaian_total?.toFixed(1) || 0}% / Target: {rek.target}%
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-)}
+              
             </div>
           )}
 
@@ -577,35 +516,35 @@ export default function PegawaiDashboardKinerjaPage() {
           {activeTab === "kehadiran" && (
             <div className="p-6 space-y-6 text-black">
               {/* Status Kehadiran Card */}
-{/* Status Kehadiran Card */}
-<div className={`rounded-2xl p-5 text-white shadow-lg ${
-  dashboardData.ringkasan_kehadiran.warna_status === 'green' ? 'bg-gradient-to-r from-green-500 to-green-600' :
-  dashboardData.ringkasan_kehadiran.warna_status === 'blue' ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
-  dashboardData.ringkasan_kehadiran.warna_status === 'yellow' ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' :
-  'bg-gradient-to-r from-orange-500 to-orange-600'  // Sama seperti kinerja, pakai orange
-}`}>
-  <div className="flex items-center justify-between mb-4">
-    <div>
-      <p className="text-sm opacity-90">Status Kehadiran Bulan Ini</p>
-      <p className="text-2xl font-bold mt-1">{dashboardData.ringkasan_kehadiran.status || "Belum Ada Data"}</p>
-    </div>
-    <UserCheck className="w-12 h-12 opacity-80" />
-  </div>
-  <div className="grid grid-cols-3 gap-4">
-    <div>
-      <p className="text-xs opacity-80">Tingkat Kehadiran</p>
-      <p className="text-xl font-bold">{dashboardData.ringkasan_kehadiran.persen_kehadiran || 0}%</p>
-    </div>
-    <div>
-      <p className="text-xs opacity-80">Hadir</p>
-      <p className="text-xl font-bold">{dashboardData.ringkasan_kehadiran.total_hadir || 0} hari</p>
-    </div>
-    <div>
-      <p className="text-xs opacity-80">Terlambat</p>
-      <p className="text-xl font-bold">{dashboardData.ringkasan_kehadiran.total_terlambat || 0} hari</p>
-    </div>
-  </div>
-</div>
+              <div className={`rounded-2xl p-5 text-white shadow-lg ${
+                dashboardData.ringkasan_kehadiran.warna_status === 'green' ? 'bg-gradient-to-r from-green-500 to-green-600' :
+                dashboardData.ringkasan_kehadiran.warna_status === 'blue' ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
+                dashboardData.ringkasan_kehadiran.warna_status === 'yellow' ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' :
+                'bg-gradient-to-r from-orange-500 to-orange-600'
+              }`}>
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <p className="text-sm opacity-90">Status Kehadiran Bulan Ini</p>
+                    <p className="text-2xl font-bold mt-1">{dashboardData.ringkasan_kehadiran.status || "Belum Ada Data"}</p>
+                  </div>
+                  <UserCheck className="w-12 h-12 opacity-80" />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-xs opacity-80">Tingkat Kehadiran</p>
+                    <p className="text-xl font-bold">{dashboardData.ringkasan_kehadiran.persen_kehadiran || 0}%</p>
+                  </div>
+                  <div>
+                    <p className="text-xs opacity-80">Hadir</p>
+                    <p className="text-xl font-bold">{dashboardData.ringkasan_kehadiran.total_hadir || 0} hari</p>
+                  </div>
+                  <div>
+                    <p className="text-xs opacity-80">Terlambat</p>
+                    <p className="text-xl font-bold">{dashboardData.ringkasan_kehadiran.total_terlambat || 0} kali</p>
+                  </div>
+                </div>
+              </div>
+
               {/* Statistik Kehadiran Grid */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-green-50 rounded-xl p-3 text-center">
@@ -668,51 +607,7 @@ export default function PegawaiDashboardKinerjaPage() {
                 </div>
               )}
 
-              {/* Rekomendasi Kehadiran */}
-              <div className="bg-blue-50 rounded-xl p-5 border border-blue-200">
-                <h3 className="font-semibold text-blue-800 mb-3 flex items-center space-x-2">
-                  <AlertCircle className="w-5 h-5" />
-                  <span>Rekomendasi Kehadiran</span>
-                </h3>
-                <div className="space-y-3">
-                  {(dashboardData.ringkasan_kehadiran.persen_kehadiran || 0) < 80 && (
-                    <div className="flex items-start space-x-3">
-                      <span className="text-xl"></span>
-                      <div className="flex-1">
-                        <p className="text-sm text-blue-800">Tingkatkan konsistensi kehadiran Anda</p>
-                        <div className="mt-2">
-                          <div className="w-full bg-blue-200 rounded-full h-2">
-                            <div 
-                              className="bg-blue-600 h-2 rounded-full"
-                              style={{ width: `${dashboardData.ringkasan_kehadiran.persen_kehadiran || 0}%` }}
-                            />
-                          </div>
-                          <p className="text-xs text-blue-600 mt-1">
-                            Kehadiran: {dashboardData.ringkasan_kehadiran.persen_kehadiran || 0}% / Target: 80%
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {(dashboardData.ringkasan_kehadiran.total_terlambat || 0) > 3 && (
-                    <div className="flex items-start space-x-3">
-                      <span className="text-xl"></span>
-                      <div className="flex-1">
-                        <p className="text-sm text-blue-800">Usahakan datang tepat waktu untuk menghindari keterlambatan</p>
-                        <p className="text-xs text-blue-600 mt-1">Anda telah terlambat {dashboardData.ringkasan_kehadiran.total_terlambat} kali bulan ini</p>
-                      </div>
-                    </div>
-                  )}
-                  {(dashboardData.ringkasan_kehadiran.persen_kehadiran || 0) >= 90 && (
-                    <div className="flex items-start space-x-3">
-                      <span className="text-xl"></span>
-                      <div className="flex-1">
-                        <p className="text-sm text-blue-800">Pertahankan kedisiplinan kehadiran Anda!</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+              
             </div>
           )}
         </div>

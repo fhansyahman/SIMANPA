@@ -1,4 +1,5 @@
-import { Eye, Edit, Trash2, Archive, X, Check, Radio,Briefcase  } from "lucide-react";
+// components/penugasan/PenugasanTable.jsx
+import { Eye, Edit, Trash2, Archive, X, Check, Radio, Briefcase } from "lucide-react";
 
 const getStatusBadge = (status, is_active) => {
   if (status === 'aktif' && is_active === 1) {
@@ -22,6 +23,7 @@ const getTipeBadge = (tipe) => {
 export const PenugasanTable = ({ 
   filteredPenugasan, 
   loading,
+  onViewDetail,
   onViewMonitoring,
   onEdit,
   onUpdateStatus,
@@ -51,6 +53,7 @@ export const PenugasanTable = ({
             <th className="py-4 px-6 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Tipe</th>
             <th className="py-4 px-6 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Jam Masuk</th>
             <th className="py-4 px-6 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Jam Pulang</th>
+            <th className="py-4 px-6 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Batas Akhir Pulang</th>
             <th className="py-4 px-6 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
             <th className="py-4 px-6 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Tanggal</th>
             <th className="py-4 px-6 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Aksi</th>
@@ -68,6 +71,15 @@ export const PenugasanTable = ({
               <td className="py-4 px-6">{getTipeBadge(penugasan.tipe_penugasan)}</td>
               <td className="py-4 px-6 text-gray-700">{penugasan.jam_masuk?.substring(0, 5)}</td>
               <td className="py-4 px-6 text-gray-700">{penugasan.jam_pulang?.substring(0, 5)}</td>
+              {/* TAMBAHKAN KOLOM BATAS AKHIR PULANG */}
+              <td className="py-4 px-6">
+                <span className="font-mono text-sm text-red-600 font-medium">
+                  {penugasan.batas_akhir_pulang?.substring(0, 5) || '-'}
+                </span>
+                {penugasan.batas_akhir_pulang && (
+                  <span className="text-xs text-red-400 ml-1">(no tolerance)</span>
+                )}
+              </td>
               <td className="py-4 px-6">{getStatusBadge(penugasan.status, penugasan.is_active)}</td>
               <td className="py-4 px-6 text-gray-700 text-xs">
                 {penugasan.tipe_penugasan === 'khusus' ? (
@@ -75,9 +87,19 @@ export const PenugasanTable = ({
                 ) : (
                   <span className="text-gray-400">-</span>
                 )}
-               </td>
+                </td>
               <td className="py-4 px-6">
                 <div className="flex gap-2 justify-center flex-wrap">
+                  {/* Tombol Detail (Show Mata) */}
+                  <button 
+                    onClick={() => onViewDetail(penugasan)} 
+                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" 
+                    title="Lihat Detail"
+                  >
+                    <Eye size={18} />
+                  </button>
+
+
 
                   {penugasan.tipe_penugasan === 'khusus' && penugasan.status === 'aktif' && (
                     <>
@@ -96,8 +118,8 @@ export const PenugasanTable = ({
                     <Trash2 size={18} />
                   </button>
                 </div>
-               </td>
-            </tr>
+                </td>
+              </tr>
           ))}
         </tbody>
       </table>

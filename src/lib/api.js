@@ -106,6 +106,10 @@ export const penugasanAPI = {
   updateStatus: (id, data) => api.put(`/jam-kerja/penugasan/${id}/status`, data),
   delete: (id) => api.delete(`/jam-kerja/penugasan/${id}`),
   softDelete: (id) => api.delete(`/jam-kerja/penugasan/${id}/soft`),
+  getPenugasanAktif: async () => {
+    const response = await api.get('/presensi/penugasan-aktif');
+    return response;
+  },
 };
 
 
