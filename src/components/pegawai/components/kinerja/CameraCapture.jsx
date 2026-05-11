@@ -371,7 +371,7 @@ export default function CameraCapture({ onCapture, onClose, isOpen }) {
 
   return (
     <div className="fixed inset-0 bg-black/90 flex justify-center items-center z-50">
-      <div className="bg-white w-full max-w-md rounded-xl overflow-hidden">
+      <div className="bg-white w-48 max-w-full rounded-xl overflow-hidden">
         
         {/* HEADER */}
         <div className="flex justify-between p-3 border-b">
@@ -382,7 +382,7 @@ export default function CameraCapture({ onCapture, onClose, isOpen }) {
         <div className="p-3">
           {!photo ? (
             <>
-              {/* Camera Controls */}
+                            {/* Camera Controls */}
               <div className="flex justify-between items-center mb-3">
                 <div className="text-sm text-slate-600">
                   Kamera: <span className="font-medium">
@@ -404,7 +404,7 @@ export default function CameraCapture({ onCapture, onClose, isOpen }) {
               <video ref={videoRef} className="w-full rounded-lg" autoPlay playsInline muted />
               <canvas ref={canvasRef} className="hidden" />
 
-
+      
 
               <div className="mt-4 flex justify-center">
                 <button
@@ -421,7 +421,7 @@ export default function CameraCapture({ onCapture, onClose, isOpen }) {
           )}
         </div>
 
-        
+
 
         {/* FOOTER */}
         <div className="flex p-3 border-t">
