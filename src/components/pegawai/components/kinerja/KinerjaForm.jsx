@@ -112,7 +112,6 @@ export function KinerjaForm({ editData, onSuccess, onCancel, locationData, userN
               name="tanggal"
               value={form.tanggal}
               onChange={handleChange}
-              readOnly
               className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
               required
             />

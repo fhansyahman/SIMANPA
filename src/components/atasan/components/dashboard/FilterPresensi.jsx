@@ -26,10 +26,10 @@ export function FilterPresensi({
           <p className="text-sm text-gray-600">Pilih periode dan wilayah untuk visualisasi data presensi</p>
         </div>
         
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           <ExportButton onClick={onExportChart} disabled={!chartData} label="Export Chart" />
           <ExportButton onClick={onExportData} disabled={!chartData} label="Export Data" />
-        </div>
+        </div> */}
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

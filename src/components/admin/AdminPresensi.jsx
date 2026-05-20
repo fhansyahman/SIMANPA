@@ -15,7 +15,7 @@ import { usePresensiData } from "./hooks/presensi/usePresensiData";
 import { useFilters } from "./hooks/presensi/useFilters";
 import { useModal } from "./hooks/presensi/useModal";
 import { useState, useEffect } from "react";
-
+import { Database, FileBarChart2 } from "lucide-react";
 export default function AdminPresensiManagement() {
   const [activeTab, setActiveTab] = useState('data');
   
@@ -184,7 +184,7 @@ function TabNavigation({ activeTab, onTabChange, totalData }) {
         }`}
       >
         <div className="flex items-center gap-2">
-          <span>📊</span>
+          <span><Database size={16} /></span>
           Data Presensi {totalData > 0 && `(${totalData})`}
         </div>
       </button>
@@ -198,7 +198,7 @@ function TabNavigation({ activeTab, onTabChange, totalData }) {
         }`}
       >
         <div className="flex items-center gap-2">
-          <span>📈</span>
+          <span><FileBarChart2 size={16} /></span>
           Statistik
         </div>
       </button>

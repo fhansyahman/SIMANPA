@@ -14,7 +14,7 @@ export function BelumLaporList({
 }) {
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border shadow-sm p-4">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
             <div key={i} className="h-20 bg-gray-100 rounded-lg animate-pulse"></div>
@@ -25,8 +25,8 @@ export function BelumLaporList({
   }
 
   return (
-    <div className="bg-white rounded-xl border shadow-sm">
-      <div className="p-4 border-b">
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+      <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-red-100 rounded-lg">
@@ -45,7 +45,16 @@ export function BelumLaporList({
         </div>
         
         {/* Info yang sudah lapor */}
-        
+        {sudahLaporData && sudahLaporData.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-600">Sudah Lapor:</span>
+              <span className="font-semibold text-green-600">
+                {sudahLaporData.length} pegawai
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="p-4">

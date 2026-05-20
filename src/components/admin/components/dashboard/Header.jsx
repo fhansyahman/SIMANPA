@@ -1,6 +1,6 @@
 'use client';
 
-import { Menu, LogOut, MapPin, AlertCircle, Clock, TrendingUp } from 'lucide-react';
+import { Menu, LogOut, MapPin, AlertCircle, Clock, TrendingUp, BarChart3 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export function Header({ activeTab, setActiveTab, sidebarOpen, setSidebarOpen }) {
@@ -34,8 +34,8 @@ export function Header({ activeTab, setActiveTab, sidebarOpen, setSidebarOpen })
     { id: 'map', label: 'Peta Presensi', icon: MapPin },
     { id: 'monitoring', label: 'Monitoring Harian', icon: AlertCircle },
     { id: 'presensi', label: 'Grafik Kehadiran', icon: Clock },
-    { id: 'kinerja', label: 'Grafik Kinerja', icon: TrendingUp },
 
+    { id: 'kpi', label: 'Grafik Kinerja', icon: BarChart3 }, // TAB BARU
   ];
 
   const getIcon = (iconComponent) => {
@@ -54,7 +54,7 @@ export function Header({ activeTab, setActiveTab, sidebarOpen, setSidebarOpen })
             <Menu size={20} className="text-gray-300" />
           </button>
           <div>
-            <h2 className="text-lg font-semibold text-white">Dashboard Pemantuan</h2>
+            <h2 className="text-lg font-semibold text-white">Dashboard Pemantauan</h2>
           </div>
         </div>
 

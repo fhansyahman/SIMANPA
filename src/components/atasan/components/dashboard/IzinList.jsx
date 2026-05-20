@@ -5,7 +5,7 @@ import { formatDate, formatPercentage } from "../../utils/dashboard/formatters";
 export function IzinList({ data, loading, totalPegawai, selectedDate, onViewDetail }) {
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border shadow-sm p-4">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
             <div key={i} className="h-20 bg-gray-100 rounded-lg animate-pulse"></div>
@@ -16,8 +16,8 @@ export function IzinList({ data, loading, totalPegawai, selectedDate, onViewDeta
   }
 
   return (
-    <div className="bg-white rounded-xl border shadow-sm">
-      <div className="p-4 border-b">
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+      <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-purple-100 rounded-lg">

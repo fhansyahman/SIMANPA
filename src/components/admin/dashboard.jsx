@@ -6,6 +6,7 @@ import { MonitoringTab } from "./components/dashboard/MonitoringTab";
 import { PresensiTab } from "./components/dashboard/PresensiTab";
 import { KinerjaTab } from "./components/dashboard/KinerjaTab";
 import { MapPresensiTab } from "./hooks/dashboard/MapPresensiTab";
+import { KpiMobilityDashboard } from "./components/dashboard/KpiMobilityDashboard";
 import { usePresensiData } from "./hooks/dashboard/usePresensiData";
 import { useKinerjaData } from "./hooks/dashboard/useKinerjaData";
 import { useMonitoringData } from "./hooks/dashboard/useMonitoringData";
@@ -36,11 +37,14 @@ export default function DashboardGrafikPage() {
         } else if (activeTab === 'map') {
           // Untuk map, data akan di-load oleh komponen MapPresensiTab sendiri
           setLoading(false);
+        } else if (activeTab === 'kpi') {
+          // KPI Mobility tidak perlu loading manual
+          setLoading(false);
         }
       } catch (error) {
         console.error('Error loading data:', error);
       } finally {
-        if (activeTab !== 'map') {
+        if (activeTab !== 'map' && activeTab !== 'kpi') {
           setLoading(false);
         }
       }
@@ -50,7 +54,7 @@ export default function DashboardGrafikPage() {
   }, [activeTab]);
 
   const renderContent = () => {
-    if (loading && activeTab !== 'map') {
+    if (loading && activeTab !== 'map' && activeTab !== 'kpi') {
       return (
         <div className="h-96 flex items-center justify-center">
           <LoadingSpinner size="lg" text="Memuat data..." />
@@ -72,6 +76,8 @@ export default function DashboardGrafikPage() {
             onDateChange={monitoring.handleDateChange}
           />
         );
+      case 'kpi':
+        return <KpiMobilityDashboard />;
       default:
         return null;
     }
