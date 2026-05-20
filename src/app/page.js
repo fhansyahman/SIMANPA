@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Shield, BarChart3, Users, Clock, Database, Lock } from 'lucide-react';
+import { ArrowRight, Shield, BarChart3, Users, Clock, Database, Lock, Download } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -51,8 +51,6 @@ export default function HomePage() {
         <header className="relative z-10 container mx-auto px-4 sm:px-6 py-6 sm:py-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4">
-
-
               <div>
                 <h1 className="text-xl sm:text-4xl font-bold text-gray-900 font-extrabold">
                   SIMA<span className="text-yellow-500">NPA</span>
@@ -122,9 +120,9 @@ export default function HomePage() {
               <div className="lg:w-1/2 flex justify-center mt-8 lg:mt-0">
                 <div className="relative w-full max-w-xs sm:max-w-sm md:max-w-lg">
                   <div className="relative w-48 h-48 sm:w-64 sm:h-64 md:w-80 md:h-80 mx-auto flex items-center justify-center ">
- <h2 className="text-6xl sm:text-5xl md:text-8xl font-bold text-gray-900 text-center font-extrabold relative z-50">
-  SIMA<span className="text-yellow-500">NPA</span>
-</h2>
+                    <h2 className="text-6xl sm:text-5xl md:text-8xl font-bold text-gray-900 text-center font-extrabold relative z-50">
+                      SIMA<span className="text-yellow-500">NPA</span>
+                    </h2>
                   </div>
                   
                   <div className="absolute -top-4 -left-4 sm:-top-6 sm:-left-6 w-28 h-28 sm:w-40 sm:h-40 bg-blue-100 rounded-3xl rotate-12 opacity-50" />
@@ -136,8 +134,24 @@ export default function HomePage() {
         </main>
       </div>
 
+      {/* Tombol Download yang Menyatu dengan Fitur Unggulan */}
       <section id="features" className="py-12 sm:py-16 md:py-20 bg-gradient-to-b from-white to-gray-50">
         <div className="container mx-auto px-4 sm:px-6">
+          
+          {/* Tombol Download - Menyatu di atas fitur */}
+          <div className="flex justify-center mb-12 sm:mb-16">
+            <a
+              href="https://drive.google.com/file/d/1-ScI1l7dZPNZBb8CQKCY50ylaEsmdCw5/view?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group relative px-8 sm:px-12 md:px-16 py-4 sm:py-5 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 text-center text-sm sm:text-base md:text-lg inline-flex items-center gap-3"
+            >
+              <Download className="w-5 h-5 sm:w-6 sm:h-6" />
+              <span>Download Sekarang Aplikasinya</span>
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
+            </a>
+          </div>
+
           <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-3 sm:mb-4">
               Fitur Unggulan <span className="text-blue-600">SIMANPA</span>
